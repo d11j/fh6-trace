@@ -82,7 +82,8 @@ export class VehicleMarker {
    * Yaw (heading around Y-axis), Pitch (elevation around X-axis), Roll (bank around Z-axis)
    */
   public setRotation(yaw: number, pitch: number, roll: number): void {
-    this.group.rotation.set(pitch, yaw, roll, 'YXZ');
+    // Invert Pitch & Yaw: Forza positive Pitch (nose UP) -> -X in Three.js, Forza Yaw -> -Y in Three.js right-hand frame
+    this.group.rotation.set(-pitch, -yaw, roll, 'YXZ');
   }
 
   /**
@@ -106,8 +107,8 @@ export class VehicleMarker {
       this.velocityArrow.visible = false;
     }
 
-    // Acceleration Vector (Local coordinates: Forza +Z forward maps to Three.js -Z forward, subtracting 1G gravity on Y)
-    const accelVec = new THREE.Vector3(ax, ay - 9.81, -az);
+    // Acceleration Vector (Local coordinates: Forza +Z forward maps to Three.js -Z forward)
+    const accelVec = new THREE.Vector3(ax, ay, -az);
     const accelMag = accelVec.length();
     if (accelMag > 0.5) {
       this.accelArrow.visible = true;

@@ -59,7 +59,7 @@ export class MockTelemetryGenerator {
     // Acceleration vector (m/s^2, +Z is forward in Forza local frame)
     const accelZ = 2.0 * Math.cos(t * 0.3);
     const accelX = 4.0 * Math.sin(t * 0.2);
-    const accelY = 9.81 + 0.5 * Math.sin(t * 0.5);
+    const accelY = 0.5 * Math.sin(t * 0.5);
 
     return {
       isRaceOn: true,
