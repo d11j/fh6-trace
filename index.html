@@ -22,34 +22,86 @@
         <div class="brand">
           <span class="status-dot online"></span>
           <h1>Forza Telemetry 3D</h1>
-          <span class="badge phase-badge">Phase 1: 3D Scene Base</span>
+          <span id="hud-mode-badge" class="badge phase-badge">MODE: MOCK</span>
         </div>
         <div class="header-controls">
+          <div class="btn-group">
+            <button id="btn-mode-mock" class="btn btn-mode active-mode">Mock</button>
+            <button id="btn-mode-replay" class="btn btn-mode">Replay</button>
+            <button id="btn-mode-realtime" class="btn btn-mode">Realtime UDP</button>
+          </div>
+          <button id="btn-recording" class="btn btn-rec">⏺ Start Rec</button>
           <button id="reset-cam-btn" class="btn btn-secondary">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             Reset View
           </button>
         </div>
       </header>
 
-      <!-- Phase 1 Info Banner / Debug Overlay -->
+      <!-- HUD Overlay Side Panel -->
       <div id="hud-overlay" class="hud-overlay glass-panel">
         <div class="hud-header">
-          <h2>Viewport Status</h2>
+          <h2>Telemetry HUD (Phase 2)</h2>
+          <div class="hud-marker-selector">
+            <label for="select-marker-style">Marker:</label>
+            <select id="select-marker-style" class="custom-select">
+              <option value="triangle" selected>Triangle 📐</option>
+              <option value="sportsCar">Sports Car 🏎️</option>
+              <option value="simpleBox">Simple Box 📦</option>
+            </select>
+          </div>
         </div>
-        <div class="hud-grid">
-          <div class="hud-item">
-            <span class="hud-label">FPS</span>
-            <span id="hud-fps" class="hud-value mono">60</span>
+
+        <div class="hud-section">
+          <h3>Network</h3>
+          <div class="hud-row">
+            <span>Status:</span>
+            <span id="hud-net-status" class="hud-value status-active">CONNECTING</span>
           </div>
-          <div class="hud-item">
-            <span class="hud-label">Camera Pos</span>
-            <span id="hud-cam-pos" class="hud-value mono">X:0, Y:15, Z:30</span>
+          <div class="hud-row">
+            <span>Packet Rate:</span>
+            <span id="hud-net-hz" class="hud-value mono">-- Hz</span>
           </div>
-          <div class="hud-item">
-            <span class="hud-label">Orbit Control</span>
-            <span class="hud-value status-active">Active</span>
+          <div class="hud-row">
+            <span>Δt Frame:</span>
+            <span id="hud-net-dt" class="hud-value mono">-- ms</span>
           </div>
+        </div>
+
+        <div class="hud-section">
+          <h3>Telemetry (Raw)</h3>
+          <div class="hud-row">
+            <span>Speed:</span>
+            <span id="hud-tel-speed" class="hud-value highlight-val mono">0.0 km/h</span>
+          </div>
+          <div class="hud-row">
+            <span>RPM:</span>
+            <span id="hud-tel-rpm" class="hud-value mono">0 RPM</span>
+          </div>
+          <div class="hud-row">
+            <span>Yaw / Pitch / Roll:</span>
+            <span class="hud-value mono"><span id="hud-tel-yaw">0.00</span> / <span id="hud-tel-pitch">0.00</span> / <span id="hud-tel-roll">0.00</span></span>
+          </div>
+        </div>
+
+        <div class="hud-section">
+          <h3>Local Velocity Vector</h3>
+          <div class="hud-row">
+            <span>Vx, Vy, Vz (m/s):</span>
+            <span class="hud-value mono"><span id="hud-tel-vel-x">0.0</span>, <span id="hud-tel-vel-y">0.0</span>, <span id="hud-tel-vel-z">0.0</span></span>
+          </div>
+        </div>
+
+        <div class="hud-section">
+          <h3>Local Accel Vector</h3>
+          <div class="hud-row">
+            <span>Ax, Ay, Az (m/s²):</span>
+            <span class="hud-value mono"><span id="hud-tel-acc-x">0.0</span>, <span id="hud-tel-acc-y">0.0</span>, <span id="hud-tel-acc-z">0.0</span></span>
+          </div>
+        </div>
+
+        <div class="hud-footer">
+          <button id="btn-toggle-vectors" class="btn btn-toggle active-btn">Vectors: ON</button>
         </div>
       </div>
     </div>

@@ -1,38 +1,64 @@
 import { AppScene } from './scene';
 import { VehicleMarker } from './vehicle';
+import { TelemetryClient } from './telemetry';
+import { HudManager } from './hud';
 
 function initApp(): void {
-  // Initialize 3D Scene
+  // 1. Initialize 3D Scene
   const appScene = new AppScene('webgl-canvas');
 
-  // Initialize Vehicle Marker at Origin
-  const vehicle = new VehicleMarker();
+  // 2. Initialize Vehicle Marker at Origin
+  const vehicle = new VehicleMarker('triangle');
   vehicle.addToScene(appScene.scene);
 
-  // HUD Elements
-  const fpsEl = document.getElementById('hud-fps');
-  const camPosEl = document.getElementById('hud-cam-pos');
-  const resetBtn = document.getElementById('reset-cam-btn');
+  // 3. Initialize Telemetry WebSocket Client
+  const telemetryClient = new TelemetryClient('ws://localhost:8080');
 
+  // 4. Initialize HUD Manager
+  const hud = new HudManager(telemetryClient, vehicle);
+
+  // 5. Reset Camera Button
+  const resetBtn = document.getElementById('reset-cam-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       appScene.resetCamera();
     });
   }
 
-  // Animation & HUD Update Loop
-  appScene.startAnimationLoop((fps) => {
-    if (fpsEl) {
-      fpsEl.textContent = `${fps}`;
-    }
+  // 6. Handle Telemetry Packets
+  telemetryClient.onTelemetry((packet, deltaT) => {
+    // Phase 2 requirement: Position remains fixed at origin (0,0,0)
+    // Update posture rotation (Yaw, Pitch, Roll)
+    vehicle.setRotation(packet.yaw, packet.pitch, packet.roll);
 
-    if (camPosEl) {
-      const pos = appScene.camera.position;
-      camPosEl.textContent = `X:${pos.x.toFixed(1)}, Y:${pos.y.toFixed(1)}, Z:${pos.z.toFixed(1)}`;
+    // Update Velocity and Acceleration vector arrows
+    vehicle.updateVectors(
+      packet.velocityX, packet.velocityY, packet.velocityZ,
+      packet.accelerationX, packet.accelerationY, packet.accelerationZ
+    );
+
+    // Update HUD
+    hud.updateTelemetry(packet, deltaT);
+  });
+
+  // Handle Connection Status Updates
+  telemetryClient.onStatus((status) => {
+    hud.updateStatus(status);
+  });
+
+  telemetryClient.onConnectionChange((connected) => {
+    if (!connected) {
+      hud.setDisconnected();
     }
   });
 
-  console.log('[Phase 1] 3D Visualizer initialized successfully.');
+  // Connect WebSocket
+  telemetryClient.connect();
+
+  // 7. Render Loop
+  appScene.startAnimationLoop();
+
+  console.log('[Phase 2] Telemetry Visualizer initialized successfully.');
 }
 
 window.addEventListener('DOMContentLoaded', () => {
