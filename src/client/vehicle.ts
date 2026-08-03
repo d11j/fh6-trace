@@ -94,8 +94,8 @@ export class VehicleMarker {
   ): void {
     if (!this.vectorsVisible) return;
 
-    // Velocity Vector (Local coordinates)
-    const velVec = new THREE.Vector3(vx, vy, vz);
+    // Velocity Vector (Local coordinates: Forza +Z forward maps to Three.js -Z forward)
+    const velVec = new THREE.Vector3(vx, vy, -vz);
     const velMag = velVec.length();
     if (velMag > 0.1) {
       this.velocityArrow.visible = true;
@@ -106,8 +106,8 @@ export class VehicleMarker {
       this.velocityArrow.visible = false;
     }
 
-    // Acceleration Vector (Local coordinates, ignoring constant 1G gravity on Y for clarity)
-    const accelVec = new THREE.Vector3(ax, ay - 9.81, az);
+    // Acceleration Vector (Local coordinates: Forza +Z forward maps to Three.js -Z forward, subtracting 1G gravity on Y)
+    const accelVec = new THREE.Vector3(ax, ay - 9.81, -az);
     const accelMag = accelVec.length();
     if (accelMag > 0.5) {
       this.accelArrow.visible = true;

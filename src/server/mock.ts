@@ -51,13 +51,13 @@ export class MockTelemetryGenerator {
     const pitch = -0.05 * Math.cos(t * 0.3); // Nose dips on brake, rises on acceleration
     const roll = 0.08 * Math.sin(t * 0.2);   // Lean into corners
 
-    // Local velocity vector (mostly forward along Z, slight slip on X)
-    const velocityZ = -speedMs * 0.98;
+    // Local velocity vector (+Z is forward in Forza local frame)
+    const velocityZ = speedMs * 0.98;
     const velocityX = speedMs * 0.15 * Math.sin(t * 0.4);
     const velocityY = 0.1 * Math.sin(t * 0.5);
 
-    // Acceleration vector (m/s^2)
-    const accelZ = -2.0 * Math.cos(t * 0.3);
+    // Acceleration vector (m/s^2, +Z is forward in Forza local frame)
+    const accelZ = 2.0 * Math.cos(t * 0.3);
     const accelX = 4.0 * Math.sin(t * 0.2);
     const accelY = 9.81 + 0.5 * Math.sin(t * 0.5);
 

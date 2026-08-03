@@ -5,7 +5,7 @@ import { ForzaTelemetryPacket } from '../shared/types';
  * Supports SLED (311 bytes) and Dash (324 bytes) structure formats.
  */
 export function parseForzaPacket(buffer: Buffer): ForzaTelemetryPacket | null {
-  // Forza packet length minimum is 232 bytes (SLED header)
+  // Forza packet length minimum is 68 bytes for standard telemetry
   if (buffer.length < 68) {
     return null;
   }
@@ -33,14 +33,8 @@ export function parseForzaPacket(buffer: Buffer): ForzaTelemetryPacket | null {
   const pitch = buffer.readFloatLE(60);
   const roll = buffer.readFloatLE(64);
 
-  // Speed: if Dash mode offset 244 exists, or compute magnitude from velocity vector
-  let speed = Math.hypot(velocityX, velocityY, velocityZ);
-  if (buffer.length >= 248) {
-    const dashSpeed = buffer.readFloatLE(244);
-    if (!isNaN(dashSpeed) && dashSpeed > 0) {
-      speed = dashSpeed;
-    }
-  }
+  // Speed in m/s is the magnitude of local velocity vector (Vx, Vy, Vz)
+  const speed = Math.hypot(velocityX, velocityY, velocityZ);
 
   return {
     isRaceOn,

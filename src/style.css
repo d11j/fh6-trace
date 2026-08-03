@@ -190,6 +190,67 @@ html, body {
   color: var(--accent-cyan);
 }
 
+/* 3D Vector Legend Box (Bottom-Left) */
+.vector-legend-panel {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  padding: 14px 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 230px;
+}
+
+.legend-header {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.legend-icon {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vel-icon {
+  color: var(--accent-cyan);
+  text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+}
+
+.accel-icon {
+  color: var(--accent-amber);
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.legend-label {
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.legend-label small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  margin-left: 4px;
+}
+
 /* HUD Overlay Side Panel */
 .hud-overlay {
   position: absolute;
@@ -249,6 +310,20 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
+}
+
+.vector-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vel-title {
+  color: var(--accent-cyan) !important;
+}
+
+.accel-title {
+  color: var(--accent-amber) !important;
 }
 
 .hud-row {

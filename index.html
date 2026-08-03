@@ -38,6 +38,21 @@
         </div>
       </header>
 
+      <!-- 3D Vector Legend Box (Bottom-Left) -->
+      <div id="vector-legend" class="vector-legend-panel glass-panel">
+        <div class="legend-header">3D Vector Legend (凡例)</div>
+        <div class="legend-items">
+          <div class="legend-item">
+            <span class="legend-icon vel-icon">➔</span>
+            <span class="legend-label">Velocity (速度) <small>Cyan</small></span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon accel-icon">➔</span>
+            <span class="legend-label">Acceleration (加速度) <small>Amber</small></span>
+          </div>
+        </div>
+      </div>
+
       <!-- HUD Overlay Side Panel -->
       <div id="hud-overlay" class="hud-overlay glass-panel">
         <div class="hud-header">
@@ -85,7 +100,7 @@
         </div>
 
         <div class="hud-section">
-          <h3>Local Velocity Vector</h3>
+          <h3 class="vector-title vel-title"><span>➔</span> Local Velocity Vector</h3>
           <div class="hud-row">
             <span>Vx, Vy, Vz (m/s):</span>
             <span class="hud-value mono"><span id="hud-tel-vel-x">0.0</span>, <span id="hud-tel-vel-y">0.0</span>, <span id="hud-tel-vel-z">0.0</span></span>
@@ -93,7 +108,7 @@
         </div>
 
         <div class="hud-section">
-          <h3>Local Accel Vector</h3>
+          <h3 class="vector-title accel-title"><span>➔</span> Local Accel Vector</h3>
           <div class="hud-row">
             <span>Ax, Ay, Az (m/s²):</span>
             <span class="hud-value mono"><span id="hud-tel-acc-x">0.0</span>, <span id="hud-tel-acc-y">0.0</span>, <span id="hud-tel-acc-z">0.0</span></span>
