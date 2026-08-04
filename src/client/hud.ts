@@ -1,16 +1,19 @@
 import { ForzaTelemetryPacket, ServerStatus } from '../shared/types';
 import { TelemetryClient } from './telemetry';
 import { VehicleMarker, MarkerStyle } from './vehicle';
+import { IntegratedPoint } from './deadReckoning';
+import { CameraTrackingMode } from './scene';
 
 export class HudManager {
   private client: TelemetryClient;
   private vehicle: VehicleMarker;
 
-  // DOM Elements
+  // DOM Elements - Network
   private netStatusEl: HTMLElement | null;
   private netHzEl: HTMLElement | null;
   private netDtEl: HTMLElement | null;
 
+  // DOM Elements - Telemetry (Raw)
   private telSpeedEl: HTMLElement | null;
   private telRpmEl: HTMLElement | null;
   private telYawEl: HTMLElement | null;
@@ -25,6 +28,16 @@ export class HudManager {
   private telVelYEl: HTMLElement | null;
   private telVelZEl: HTMLElement | null;
 
+  // DOM Elements - Calculated (Phase 3)
+  private calcStateEl: HTMLElement | null;
+  private calcPosXEl: HTMLElement | null;
+  private calcPosYEl: HTMLElement | null;
+  private calcPosZEl: HTMLElement | null;
+  private calcWVelXEl: HTMLElement | null;
+  private calcWVelYEl: HTMLElement | null;
+  private calcWVelZEl: HTMLElement | null;
+  private calcDistEl: HTMLElement | null;
+
   private modeBadgeEl: HTMLElement | null;
 
   // Control Buttons
@@ -33,19 +46,28 @@ export class HudManager {
   private modeRealtimeBtn: HTMLElement | null;
   private recBtn: HTMLElement | null;
   private vectorsBtn: HTMLElement | null;
+  private clearTrajBtn: HTMLElement | null;
   private styleSelectEl: HTMLSelectElement | null;
 
+  // Camera Mode Buttons
+  private camFreeBtn: HTMLElement | null;
+  private camFollowBtn: HTMLElement | null;
+  private camChaseBtn: HTMLElement | null;
+
   private isVectorsOn = true;
+  private cameraModeCallback: ((mode: CameraTrackingMode) => void) | null = null;
+  private clearTrajectoryCallback: (() => void) | null = null;
 
   constructor(client: TelemetryClient, vehicle: VehicleMarker) {
     this.client = client;
     this.vehicle = vehicle;
 
-    // Bind DOM
+    // Bind DOM - Network
     this.netStatusEl = document.getElementById('hud-net-status');
     this.netHzEl = document.getElementById('hud-net-hz');
     this.netDtEl = document.getElementById('hud-net-dt');
 
+    // Bind DOM - Raw Telemetry
     this.telSpeedEl = document.getElementById('hud-tel-speed');
     this.telRpmEl = document.getElementById('hud-tel-rpm');
     this.telYawEl = document.getElementById('hud-tel-yaw');
@@ -60,16 +82,41 @@ export class HudManager {
     this.telVelYEl = document.getElementById('hud-tel-vel-y');
     this.telVelZEl = document.getElementById('hud-tel-vel-z');
 
+    // Bind DOM - Calculated
+    this.calcStateEl = document.getElementById('hud-calc-state');
+    this.calcPosXEl = document.getElementById('hud-calc-pos-x');
+    this.calcPosYEl = document.getElementById('hud-calc-pos-y');
+    this.calcPosZEl = document.getElementById('hud-calc-pos-z');
+    this.calcWVelXEl = document.getElementById('hud-calc-wvel-x');
+    this.calcWVelYEl = document.getElementById('hud-calc-wvel-y');
+    this.calcWVelZEl = document.getElementById('hud-calc-wvel-z');
+    this.calcDistEl = document.getElementById('hud-calc-dist');
+
     this.modeBadgeEl = document.getElementById('hud-mode-badge');
 
+    // Bind Controls
     this.modeMockBtn = document.getElementById('btn-mode-mock');
     this.modeReplayBtn = document.getElementById('btn-mode-replay');
     this.modeRealtimeBtn = document.getElementById('btn-mode-realtime');
     this.recBtn = document.getElementById('btn-recording');
     this.vectorsBtn = document.getElementById('btn-toggle-vectors');
+    this.clearTrajBtn = document.getElementById('btn-clear-traj');
     this.styleSelectEl = document.getElementById('select-marker-style') as HTMLSelectElement;
 
+    // Camera Mode Controls
+    this.camFreeBtn = document.getElementById('btn-cam-free');
+    this.camFollowBtn = document.getElementById('btn-cam-follow');
+    this.camChaseBtn = document.getElementById('btn-cam-chase');
+
     this.setupListeners();
+  }
+
+  public onCameraModeChange(cb: (mode: CameraTrackingMode) => void): void {
+    this.cameraModeCallback = cb;
+  }
+
+  public onClearTrajectory(cb: () => void): void {
+    this.clearTrajectoryCallback = cb;
   }
 
   private setupListeners(): void {
@@ -103,12 +150,39 @@ export class HudManager {
       });
     }
 
+    if (this.clearTrajBtn) {
+      this.clearTrajBtn.addEventListener('click', () => {
+        if (this.clearTrajectoryCallback) {
+          this.clearTrajectoryCallback();
+        }
+      });
+    }
+
     if (this.styleSelectEl) {
       this.styleSelectEl.addEventListener('change', (e) => {
         const style = (e.target as HTMLSelectElement).value as MarkerStyle;
         this.vehicle.setMarkerStyle(style);
       });
     }
+
+    // Camera Mode Selectors
+    const camBtns: { el: HTMLElement | null; mode: CameraTrackingMode }[] = [
+      { el: this.camFreeBtn, mode: 'free' },
+      { el: this.camFollowBtn, mode: 'follow' },
+      { el: this.camChaseBtn, mode: 'chase' },
+    ];
+
+    camBtns.forEach(({ el, mode }) => {
+      if (el) {
+        el.addEventListener('click', () => {
+          camBtns.forEach(b => b.el?.classList.remove('active-mode'));
+          el.classList.add('active-mode');
+          if (this.cameraModeCallback) {
+            this.cameraModeCallback(mode);
+          }
+        });
+      }
+    });
   }
 
   public updateTelemetry(packet: ForzaTelemetryPacket, deltaT: number): void {
@@ -132,6 +206,29 @@ export class HudManager {
     if (this.telVelXEl) this.telVelXEl.textContent = packet.velocityX.toFixed(1);
     if (this.telVelYEl) this.telVelYEl.textContent = packet.velocityY.toFixed(1);
     if (this.telVelZEl) this.telVelZEl.textContent = packet.velocityZ.toFixed(1);
+  }
+
+  public updateCalculated(pt: IntegratedPoint, totalDistance: number): void {
+    if (this.calcStateEl) {
+      this.calcStateEl.textContent = pt.state.toUpperCase();
+      this.calcStateEl.className = `badge state-badge state-${pt.state.toLowerCase()}`;
+    }
+
+    if (this.calcPosXEl) this.calcPosXEl.textContent = pt.position.x.toFixed(1);
+    if (this.calcPosYEl) this.calcPosYEl.textContent = pt.position.y.toFixed(1);
+    if (this.calcPosZEl) this.calcPosZEl.textContent = pt.position.z.toFixed(1);
+
+    if (this.calcWVelXEl) this.calcWVelXEl.textContent = pt.worldVelocity.x.toFixed(1);
+    if (this.calcWVelYEl) this.calcWVelYEl.textContent = pt.worldVelocity.y.toFixed(1);
+    if (this.calcWVelZEl) this.calcWVelZEl.textContent = pt.worldVelocity.z.toFixed(1);
+
+    if (this.calcDistEl) {
+      if (totalDistance > 1000) {
+        this.calcDistEl.textContent = `${(totalDistance / 1000).toFixed(2)} km`;
+      } else {
+        this.calcDistEl.textContent = `${totalDistance.toFixed(1)} m`;
+      }
+    }
   }
 
   public updateStatus(status: ServerStatus): void {

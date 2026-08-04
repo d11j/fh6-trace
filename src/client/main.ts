@@ -2,6 +2,9 @@ import { AppScene } from './scene';
 import { VehicleMarker } from './vehicle';
 import { TelemetryClient } from './telemetry';
 import { HudManager } from './hud';
+import { DeadReckoningIntegrator } from './deadReckoning';
+import { TrajectoryRenderer } from './trajectory';
+import { DebugInspector } from './debugInspector';
 
 function initApp(): void {
   // 1. Initialize 3D Scene
@@ -11,34 +14,72 @@ function initApp(): void {
   const vehicle = new VehicleMarker('triangle');
   vehicle.addToScene(appScene.scene);
 
-  // 3. Initialize Telemetry WebSocket Client
+  // 3. Initialize Dead Reckoning Integrator & Trajectory Renderer
+  const deadReckoning = new DeadReckoningIntegrator();
+  const trajectory = new TrajectoryRenderer(appScene.scene);
+
+  // Initialize Debug Packet Inspector (Full 90 Fields Viewer)
+  const debugInspector = new DebugInspector();
+
+  // Handle window resize for Trajectory LineMaterial resolution
+  appScene.onResize((width, height) => {
+    trajectory.onWindowResize(width, height);
+  });
+
+  // 4. Initialize Telemetry WebSocket Client
   const telemetryClient = new TelemetryClient('ws://localhost:8080');
 
-  // 4. Initialize HUD Manager
+  // 5. Initialize HUD Manager
   const hud = new HudManager(telemetryClient, vehicle);
 
-  // 5. Reset Camera Button
+  // Bind HUD Camera Mode switcher
+  hud.onCameraModeChange((mode) => {
+    appScene.setCameraMode(mode);
+  });
+
+  // Bind Clear Trajectory button
+  hud.onClearTrajectory(() => {
+    trajectory.clear();
+    deadReckoning.reset();
+    vehicle.setPosition(0, 0, 0);
+    appScene.resetCamera(vehicle.group.position);
+  });
+
+  // 6. Reset Camera View Button
   const resetBtn = document.getElementById('reset-cam-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      appScene.resetCamera();
+      appScene.resetCamera(vehicle.group.position);
     });
   }
 
-  // 6. Handle Telemetry Packets
+  // 7. Handle Telemetry Packets (60Hz)
   telemetryClient.onTelemetry((packet, deltaT) => {
-    // Phase 2 requirement: Position remains fixed at origin (0,0,0)
-    // Update posture rotation (Yaw, Pitch, Roll)
+    // Update Debug Telemetry Packet Inspector
+    debugInspector.update(packet);
+
+    // 1) Dead Reckoning Integration (World position calculation)
+    const integrated = deadReckoning.update(packet);
+
+    // 2) Update Vehicle Marker position & posture rotation
+    vehicle.setPosition(integrated.position.x, integrated.position.y, integrated.position.z);
     vehicle.setRotation(packet.yaw, packet.pitch, packet.roll);
 
-    // Update Velocity and Acceleration vector arrows
+    // 3) Update Vector Arrows (Velocity & Acceleration)
     vehicle.updateVectors(
       packet.velocityX, packet.velocityY, packet.velocityZ,
       packet.accelerationX, packet.accelerationY, packet.accelerationZ
     );
 
-    // Update HUD
+    // 4) Add Point to 3D Trajectory Heatmap Line
+    trajectory.addPoint(integrated);
+
+    // 5) Update Follow/Chase Camera position
+    appScene.updateCamera(integrated.position, packet.yaw);
+
+    // 6) Update Telemetry & Calculated HUD
     hud.updateTelemetry(packet, deltaT);
+    hud.updateCalculated(integrated, deadReckoning.getTotalDistance());
   });
 
   // Handle Connection Status Updates
@@ -55,10 +96,10 @@ function initApp(): void {
   // Connect WebSocket
   telemetryClient.connect();
 
-  // 7. Render Loop
+  // 8. Render Loop
   appScene.startAnimationLoop();
 
-  console.log('[Phase 2] Telemetry Visualizer initialized successfully.');
+  console.log('[Phase 3] Dead Reckoning & Trajectory Visualizer initialized successfully.');
 }
 
 window.addEventListener('DOMContentLoaded', () => {

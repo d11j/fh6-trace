@@ -8,6 +8,11 @@ export class MockTelemetryGenerator {
   private intervalId: NodeJS.Timeout | null = null;
   private onPacketCallback: ((packet: ForzaTelemetryPacket) => void) | null = null;
 
+  // Absolute world position state (meters)
+  private positionX = 1200.0;
+  private positionY = 45.0;
+  private positionZ = -800.0;
+
   constructor() {}
 
   public start(onPacket: (packet: ForzaTelemetryPacket) => void, hertz = 60): void {
@@ -60,6 +65,18 @@ export class MockTelemetryGenerator {
     const accelZ = 2.0 * Math.cos(t * 0.3);
     const accelX = 4.0 * Math.sin(t * 0.2);
     const accelY = 0.5 * Math.sin(t * 0.5);
+
+    // Integrate absolute world position (m)
+    const dt = deltaMs / 1000;
+    const cosYaw = Math.cos(yaw);
+    const sinYaw = Math.sin(yaw);
+    const worldVx = velocityZ * sinYaw + velocityX * cosYaw;
+    const worldVz = velocityZ * cosYaw - velocityX * sinYaw;
+    const worldVy = velocityY;
+
+    this.positionX += worldVx * dt;
+    this.positionY += worldVy * dt;
+    this.positionZ += worldVz * dt;
 
     return {
       isRaceOn: true,
@@ -123,9 +140,9 @@ export class MockTelemetryGenerator {
       carGroup: 0,
       smashableVelDiff: 0,
       smashableMass: 0,
-      positionX: 0,
-      positionY: 0,
-      positionZ: 0,
+      positionX: this.positionX,
+      positionY: this.positionY,
+      positionZ: this.positionZ,
       speed: speedMs,
       power: Math.max(0, accelZ * 50000 + 250000),
       torque: Math.max(0, accelZ * 100 + 400),
