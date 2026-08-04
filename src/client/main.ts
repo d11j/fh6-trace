@@ -58,6 +58,11 @@ function initApp(): void {
     // Update Debug Telemetry Packet Inspector
     debugInspector.update(packet);
 
+    // ポーズとフォトモード時は処理をスキップ
+    if (!packet.isRaceOn) {
+      return;
+    }
+
     // 1) Dead Reckoning Integration (World position calculation)
     const integrated = deadReckoning.update(packet);
 
