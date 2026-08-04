@@ -11,6 +11,9 @@ export interface IntegratedPoint {
   speed: number; // m/s
   state: TrackingState;
   deltaDistance: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
 }
 
 /**
@@ -64,6 +67,9 @@ export class AbsolutePositionTracker {
         speed: packet.speed,
         state: 'Normal',
         deltaDistance: 0,
+        yaw: packet.yaw,
+        pitch: packet.pitch,
+        roll: packet.roll,
       };
 
       this.addHistoryPoint(initialPoint);
@@ -94,6 +100,9 @@ export class AbsolutePositionTracker {
         speed: packet.speed,
         state: 'Rewind',
         deltaDistance: 0,
+        yaw: packet.yaw,
+        pitch: packet.pitch,
+        roll: packet.roll,
       };
     }
 
@@ -110,6 +119,9 @@ export class AbsolutePositionTracker {
         speed: packet.speed,
         state: this.state,
         deltaDistance: 0,
+        yaw: packet.yaw,
+        pitch: packet.pitch,
+        roll: packet.roll,
       };
     }
 
@@ -138,6 +150,9 @@ export class AbsolutePositionTracker {
       speed: packet.speed,
       state: this.state,
       deltaDistance: deltaDist,
+      yaw: packet.yaw,
+      pitch: packet.pitch,
+      roll: packet.roll,
     };
 
     this.addHistoryPoint(point);

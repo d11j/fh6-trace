@@ -1,20 +1,21 @@
 import * as THREE from 'three';
-import { Line2 } from 'three/addons/lines/Line2.js';
-import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
-import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { IntegratedPoint } from './deadReckoning';
 
 interface SegmentVertexRecord {
   timestampMS: number;
   position: THREE.Vector3;
+  yaw: number;
+  pitch: number;
+  roll: number;
 }
 
 interface TrajectorySegment {
-  line: Line2;
-  geometry: LineGeometry;
-  material: LineMaterial;
+  mesh: THREE.Mesh;
+  geometry: THREE.BufferGeometry;
+  material: THREE.MeshBasicMaterial;
   positions: number[];
   colors: number[];
+  indices: number[];
   vertexRecords: SegmentVertexRecord[];
   // Debug Glowing Points (輝点)
   pointsMesh: THREE.Points;
@@ -49,8 +50,8 @@ export class TrajectoryRenderer {
   private currentSegment: TrajectorySegment | null = null;
   private minVertexDistance = 0.05; // 5cm deduplication threshold
   private maxPointsPerSegment = 5000; // split to avoid giant geometries
-  private lineWidth = 5; // pixels
-  private debug = true;
+  private ribbonWidth = 1.8; // meters (vehicle track width)
+  private debug = false;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -83,26 +84,19 @@ export class TrajectoryRenderer {
   }
 
   private createNewSegment(): TrajectorySegment {
-    const geometry = new LineGeometry();
-    // Pre-initialize geometry buffers so WebGLRenderer initializes instance attributes
-    geometry.setPositions([0, 0, 0, 0, 0, 0]);
-    geometry.setColors([1, 1, 1, 1, 1, 1]);
+    const geometry = new THREE.BufferGeometry();
 
-    const material = new LineMaterial({
-      color: 0xffffff,
-      linewidth: this.lineWidth,
+    const material = new THREE.MeshBasicMaterial({
       vertexColors: true,
-      dashed: false,
-      alphaToCoverage: false,
+      side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.85,
     });
-    material.resolution.set(window.innerWidth, window.innerHeight);
 
-    const line = new Line2(geometry, material);
-    line.renderOrder = 1;
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = 1;
 
-    this.scene.add(line);
+    this.scene.add(mesh);
 
     // Create Debug Glowing Points (輝点) object
     const pointsGeometry = new THREE.BufferGeometry();
@@ -122,11 +116,12 @@ export class TrajectoryRenderer {
     this.scene.add(pointsMesh);
 
     const segment: TrajectorySegment = {
-      line,
+      mesh,
       geometry,
       material,
       positions: [],
       colors: [],
+      indices: [],
       vertexRecords: [],
       pointsMesh,
       pointsGeometry,
@@ -138,7 +133,7 @@ export class TrajectoryRenderer {
   }
 
   /**
-   * Add a new integrated point to the trajectory line & debug glowing points
+   * Add a new integrated point with posture (Yaw, Pitch, Roll) to the 3D ribbon trajectory
    */
   public addPoint(pt: IntegratedPoint): void {
     // 1. Handle Rewind rollback
@@ -170,33 +165,75 @@ export class TrajectoryRenderer {
       }
     }
 
-    // 4. Add vertex positions & speed color
-    seg.positions.push(pt.position.x, pt.position.y, pt.position.z);
+    // 4. Calculate vehicle local right vector using vehicle orientation Euler
+    const euler = new THREE.Euler(-pt.pitch, -pt.yaw, pt.roll, 'YXZ');
+    const right = new THREE.Vector3(1, 0, 0).applyEuler(euler);
+    const halfWidth = this.ribbonWidth * 0.5;
+
+    // Left and Right 3D ribbon vertices
+    const leftVertex = pt.position.clone().sub(right.clone().multiplyScalar(halfWidth));
+    const rightVertex = pt.position.clone().add(right.clone().multiplyScalar(halfWidth));
+
+    seg.positions.push(leftVertex.x, leftVertex.y, leftVertex.z);
+    seg.positions.push(rightVertex.x, rightVertex.y, rightVertex.z);
+
     const color = TrajectoryRenderer.getSpeedColor(pt.speed);
     seg.colors.push(color.r, color.g, color.b);
+    seg.colors.push(color.r, color.g, color.b);
+
+    // Add quad indices (2 triangles) if there is a previous point
+    const recordIndex = seg.vertexRecords.length;
+    if (recordIndex > 0) {
+      const prevL = (recordIndex - 1) * 2;
+      const prevR = (recordIndex - 1) * 2 + 1;
+      const currL = recordIndex * 2;
+      const currR = recordIndex * 2 + 1;
+
+      // Triangle 1 & Triangle 2
+      seg.indices.push(prevL, prevR, currL);
+      seg.indices.push(prevR, currR, currL);
+    }
 
     seg.vertexRecords.push({
       timestampMS: pt.timestampMS,
       position: pt.position.clone(),
+      yaw: pt.yaw,
+      pitch: pt.pitch,
+      roll: pt.roll,
     });
 
-    // 5. Update Debug Glowing Points (輝点) geometry
+    // 5. Update BufferGeometry
+    seg.geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(seg.positions, 3)
+    );
+    seg.geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(seg.colors, 3)
+    );
+    if (seg.indices.length > 0) {
+      seg.geometry.setIndex(seg.indices);
+    }
+    seg.geometry.computeBoundingSphere();
+
+    // 6. Update Debug Glowing Points (輝点) geometry if enabled
     if (this.debug) {
+      const centerPositions: number[] = [];
+      const centerColors: number[] = [];
+      for (let i = 0; i < seg.vertexRecords.length; i++) {
+        const rec = seg.vertexRecords[i];
+        centerPositions.push(rec.position.x, rec.position.y, rec.position.z);
+        centerColors.push(seg.colors[i * 6], seg.colors[i * 6 + 1], seg.colors[i * 6 + 2]);
+      }
       seg.pointsGeometry.setAttribute(
         'position',
-        new THREE.Float32BufferAttribute(seg.positions, 3)
+        new THREE.Float32BufferAttribute(centerPositions, 3)
       );
       seg.pointsGeometry.setAttribute(
         'color',
-        new THREE.Float32BufferAttribute(seg.colors, 3)
+        new THREE.Float32BufferAttribute(centerColors, 3)
       );
       seg.pointsGeometry.computeBoundingSphere();
-    }
-    // 6. Update LineGeometry (requires at least 2 vertices / 6 numbers)
-    if (seg.positions.length >= 6) {
-      seg.geometry.setPositions(seg.positions);
-      seg.geometry.setColors(seg.colors);
-      seg.line.computeLineDistances();
     }
   }
 
@@ -212,8 +249,11 @@ export class TrajectoryRenderer {
         const last = seg.vertexRecords[seg.vertexRecords.length - 1];
         if (last.timestampMS > targetTs) {
           seg.vertexRecords.pop();
-          seg.positions.splice(seg.positions.length - 3, 3);
-          seg.colors.splice(seg.colors.length - 3, 3);
+          seg.positions.splice(seg.positions.length - 6, 6);
+          seg.colors.splice(seg.colors.length - 6, 6);
+          if (seg.indices.length >= 6) {
+            seg.indices.splice(seg.indices.length - 6, 6);
+          }
           removeCount++;
         } else {
           break;
@@ -222,7 +262,7 @@ export class TrajectoryRenderer {
 
       if (seg.vertexRecords.length === 0) {
         // Remove empty segment
-        this.scene.remove(seg.line);
+        this.scene.remove(seg.mesh);
         this.scene.remove(seg.pointsMesh);
         seg.geometry.dispose();
         seg.material.dispose();
@@ -233,32 +273,29 @@ export class TrajectoryRenderer {
           this.currentSegment = this.segments[this.segments.length - 1] || null;
         }
       } else if (removeCount > 0) {
-        seg.pointsGeometry.setAttribute(
+        seg.geometry.setAttribute(
           'position',
           new THREE.Float32BufferAttribute(seg.positions, 3)
         );
-        seg.pointsGeometry.setAttribute(
+        seg.geometry.setAttribute(
           'color',
           new THREE.Float32BufferAttribute(seg.colors, 3)
         );
-        seg.pointsGeometry.computeBoundingSphere();
-
-        if (seg.positions.length >= 6) {
-          seg.geometry.setPositions(seg.positions);
-          seg.geometry.setColors(seg.colors);
-          seg.line.computeLineDistances();
+        if (seg.indices.length > 0) {
+          seg.geometry.setIndex(seg.indices);
+        } else {
+          seg.geometry.setIndex(null);
         }
+        seg.geometry.computeBoundingSphere();
       }
     }
   }
 
   /**
-   * Update resolution on screen resize
+   * Update resolution on screen resize (no-op for BufferGeometry ribbon mesh)
    */
-  public onWindowResize(width: number, height: number): void {
-    for (const seg of this.segments) {
-      seg.material.resolution.set(width, height);
-    }
+  public onWindowResize(_width: number, _height: number): void {
+    // BufferGeometry / THREE.Mesh does not require screen-resolution uniforms
   }
 
   /**
@@ -266,7 +303,7 @@ export class TrajectoryRenderer {
    */
   public clear(): void {
     for (const seg of this.segments) {
-      this.scene.remove(seg.line);
+      this.scene.remove(seg.mesh);
       this.scene.remove(seg.pointsMesh);
       seg.geometry.dispose();
       seg.material.dispose();
