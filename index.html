@@ -23,13 +23,13 @@
       <div class="brand">
         <span class="status-dot online"></span>
         <h1>Forza Telemetry 3D</h1>
-        <span id="hud-mode-badge" class="badge phase-badge">MODE: MOCK</span>
+        <span id="hud-mode-badge" class="badge phase-badge">MODE: REALTIME UDP</span>
       </div>
       <div class="header-controls">
         <div class="btn-group">
-          <button id="btn-mode-mock" class="btn btn-mode active-mode">Mock</button>
+          <button id="btn-mode-mock" class="btn btn-mode">Mock</button>
           <button id="btn-mode-replay" class="btn btn-mode">Replay</button>
-          <button id="btn-mode-realtime" class="btn btn-mode">Realtime UDP</button>
+          <button id="btn-mode-realtime" class="btn btn-mode active-mode">Realtime UDP</button>
         </div>
         <div class="select-group">
           <label for="select-parse-rate">Rate:</label>
@@ -43,10 +43,10 @@
         <div class="select-group">
           <label for="select-retention">Retention:</label>
           <select id="select-retention" class="custom-select nav-select">
-            <option value="0" selected>Unlimited</option>
+            <option value="0">Unlimited</option>
             <option value="500">500 pts</option>
             <option value="1000">1,000 pts</option>
-            <option value="3000">3,000 pts</option>
+            <option value="3000" selected>3,000 pts</option>
             <option value="5000">5,000 pts</option>
           </select>
         </div>

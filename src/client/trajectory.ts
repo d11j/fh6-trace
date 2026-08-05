@@ -52,7 +52,7 @@ export class TrajectoryRenderer {
   private maxPointsPerSegment = 5000; // split to avoid giant geometries
   private ribbonWidth = 1.8; // meters (vehicle track width)
   private debug = false;
-  private maxRetentionPoints = 0; // 0 = Unlimited retention
+  private maxRetentionPoints = 3000; // Default to 3,000 pts retention
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;

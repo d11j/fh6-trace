@@ -20,7 +20,7 @@ const WS_PORT = 8080;
 class TelemetryServer {
   private udpSocket: dgram.Socket | null = null;
   private wss: WebSocketServer | null = null;
-  private mode: TransportMode = 'mock'; // Default to mock mode for easy out-of-the-box testing
+  private mode: TransportMode = 'realtime'; // Default to Realtime UDP mode
   private recorder: TelemetryRecorder;
   private mockGen: MockTelemetryGenerator;
   private player: TelemetryPlayer;
