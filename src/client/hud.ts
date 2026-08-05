@@ -3,6 +3,7 @@ import { TelemetryClient } from './telemetry';
 import { VehicleMarker, MarkerStyle } from './vehicle';
 import { IntegratedPoint } from './deadReckoning';
 import { CameraTrackingMode } from './scene';
+import { GridMode } from './gridManager';
 
 export class HudManager {
   private client: TelemetryClient;
@@ -66,6 +67,8 @@ export class HudManager {
   private cameraModeCallback: ((mode: CameraTrackingMode) => void) | null = null;
   private clearTrajectoryCallback: (() => void) | null = null;
   private retentionChangeCallback: ((seconds: number) => void) | null = null;
+  private gridModeCallback: ((mode: GridMode) => void) | null = null;
+  private heightGuideCallback: ((show: boolean) => void) | null = null;
 
   constructor(client: TelemetryClient, vehicle: VehicleMarker) {
     this.client = client;
@@ -141,6 +144,14 @@ export class HudManager {
     this.retentionChangeCallback = cb;
   }
 
+  public onGridModeChange(cb: (mode: GridMode) => void): void {
+    this.gridModeCallback = cb;
+  }
+
+  public onHeightGuideChange(cb: (show: boolean) => void): void {
+    this.heightGuideCallback = cb;
+  }
+
   private setupListeners(): void {
     if (this.modeMockBtn) {
       this.modeMockBtn.addEventListener('click', () => this.client.setMode('mock'));
@@ -200,6 +211,27 @@ export class HudManager {
       this.styleSelectEl.addEventListener('change', (e) => {
         const style = (e.target as HTMLSelectElement).value as MarkerStyle;
         this.vehicle.setMarkerStyle(style);
+      });
+    }
+
+    // Grid Settings Selectors
+    const gridModeSelectEl = document.getElementById('select-grid-mode') as HTMLSelectElement | null;
+    if (gridModeSelectEl) {
+      gridModeSelectEl.addEventListener('change', (e) => {
+        const mode = (e.target as HTMLSelectElement).value as GridMode;
+        if (this.gridModeCallback) {
+          this.gridModeCallback(mode);
+        }
+      });
+    }
+
+    const heightGuideChkEl = document.getElementById('chk-height-guide') as HTMLInputElement | null;
+    if (heightGuideChkEl) {
+      heightGuideChkEl.addEventListener('change', (e) => {
+        const show = (e.target as HTMLInputElement).checked;
+        if (this.heightGuideCallback) {
+          this.heightGuideCallback(show);
+        }
       });
     }
 

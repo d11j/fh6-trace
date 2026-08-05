@@ -42,11 +42,22 @@ function initApp(): void {
     trajectory.setMaxRetentionPoints(points);
   });
 
+  // Bind Dynamic Grid Mode change
+  hud.onGridModeChange((mode) => {
+    appScene.gridManager.setGridMode(mode);
+  });
+
+  // Bind Height Guide toggle change
+  hud.onHeightGuideChange((show) => {
+    appScene.gridManager.setShowHeightGuide(show);
+  });
+
   // Bind Clear Trajectory button
   hud.onClearTrajectory(() => {
     trajectory.clear();
     deadReckoning.reset();
     vehicle.setPosition(0, 0, 0);
+    appScene.gridManager.reset();
     appScene.resetCamera(vehicle.group.position);
   });
 
@@ -84,10 +95,13 @@ function initApp(): void {
     // 4) Add Point to 3D Trajectory Heatmap Line
     trajectory.addPoint(integrated);
 
-    // 5) Update Follow/Chase Camera position
+    // 5) Update Dynamic Grid position & elevation reference
+    appScene.updateGrid(integrated.position);
+
+    // 6) Update Follow/Chase Camera position
     appScene.updateCamera(integrated.position, packet.yaw);
 
-    // 6) Update Telemetry & Calculated HUD
+    // 7) Update Telemetry & Calculated HUD
     hud.updateTelemetry(packet, deltaT);
     hud.updateCalculated(integrated, deadReckoning.getTotalDistance());
   });

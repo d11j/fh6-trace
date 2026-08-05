@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DynamicGridManager } from './gridManager';
 
 export type CameraTrackingMode = 'free' | 'follow' | 'chase';
 
@@ -14,6 +15,7 @@ export class AppScene {
   public camera: THREE.PerspectiveCamera;
   public renderer: THREE.WebGLRenderer;
   public controls: OrbitControls;
+  public gridManager: DynamicGridManager;
 
   private canvas: HTMLCanvasElement;
   private animFrameId: number | null = null;
@@ -67,8 +69,9 @@ export class AppScene {
     this.controls.minDistance = 2;
     this.controls.maxDistance = 500;
 
-    // 5. Lighting & Helpers
+    // 5. Lighting & Grid Manager Setup
     this.setupLighting();
+    this.gridManager = new DynamicGridManager(this.scene);
     this.setupHelpers();
 
     // 6. Event listeners
@@ -95,16 +98,18 @@ export class AppScene {
   }
 
   private setupHelpers(): void {
-    // Large Grid Helper
-    const gridHelper = new THREE.GridHelper(1000, 100, 0x06b6d4, 0x1e293b);
-    gridHelper.position.y = -0.01;
-    this.scene.add(gridHelper);
-
-    // Axes Helper (X=Red, Y=Green, Z=Blue)
+    // Axes Helper at Origin (X=Red, Y=Green, Z=Blue)
     const axesHelper = new THREE.AxesHelper(15);
     const axesMat = axesHelper.material as THREE.LineBasicMaterial;
     axesMat.linewidth = 2;
     this.scene.add(axesHelper);
+  }
+
+  /**
+   * Update dynamic grid position & elevation guides
+   */
+  public updateGrid(vehiclePosition: THREE.Vector3): void {
+    this.gridManager.update(vehiclePosition);
   }
 
   public setCameraMode(mode: CameraTrackingMode): void {
