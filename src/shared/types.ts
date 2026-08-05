@@ -99,6 +99,7 @@ export interface ServerStatus {
   udpPort: number;
   currentReplayFile?: string;
   replayProgress?: number; // 0.0 to 1.0
+  parseRateHz?: number; // 60, 30, 20, 10 Hz
 }
 
 export type ServerMessageType =
@@ -120,10 +121,12 @@ export type ClientCommandType =
   | 'set_mode'
   | 'start_recording'
   | 'stop_recording'
-  | 'set_replay_speed';
+  | 'set_replay_speed'
+  | 'set_parse_rate';
 
 export interface ClientCommand {
   type: ClientCommandType;
   mode?: TransportMode;
   replaySpeed?: number;
+  parseRate?: number;
 }

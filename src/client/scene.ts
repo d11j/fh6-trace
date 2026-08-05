@@ -3,6 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export type CameraTrackingMode = 'free' | 'follow' | 'chase';
 
+/**
+ * Target maximum FPS for the render loop.
+ * Set to 0 or negative value (e.g., -1) for unlimited FPS (unlocked / sync to display refresh rate).
+ */
+export const TARGET_FPS = 60;
+
 export class AppScene {
   public scene: THREE.Scene;
   public camera: THREE.PerspectiveCamera;
@@ -14,6 +20,9 @@ export class AppScene {
   private frameCount = 0;
   private lastFpsTime = performance.now();
   private fps = 60;
+
+  private maxFps: number = TARGET_FPS;
+  private lastRenderTime = performance.now();
 
   private cameraMode: CameraTrackingMode = 'follow';
   private resizeCallbacks: ((width: number, height: number) => void)[] = [];
@@ -106,6 +115,14 @@ export class AppScene {
     return this.cameraMode;
   }
 
+  public setMaxFps(fps: number): void {
+    this.maxFps = fps;
+  }
+
+  public getMaxFps(): number {
+    return this.maxFps;
+  }
+
   public onResize(callback: (width: number, height: number) => void): void {
     this.resizeCallbacks.push(callback);
   }
@@ -169,9 +186,23 @@ export class AppScene {
     const animate = () => {
       this.animFrameId = requestAnimationFrame(animate);
 
+      const now = performance.now();
+
+      // Apply frame rate limiting if maxFps > 0
+      if (this.maxFps > 0) {
+        const interval = 1000 / this.maxFps;
+        const delta = now - this.lastRenderTime;
+        if (delta < interval) {
+          return;
+        }
+        // Adjust lastRenderTime preventing drift over long execution
+        this.lastRenderTime = now - (delta % interval);
+      } else {
+        this.lastRenderTime = now;
+      }
+
       // FPS calculation
       this.frameCount++;
-      const now = performance.now();
       if (now - this.lastFpsTime >= 1000) {
         this.fps = Math.round((this.frameCount * 1000) / (now - this.lastFpsTime));
         this.frameCount = 0;
@@ -185,6 +216,7 @@ export class AppScene {
       this.renderer.render(this.scene, this.camera);
     };
 
+    this.lastRenderTime = performance.now();
     animate();
   }
 

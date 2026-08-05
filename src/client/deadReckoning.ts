@@ -30,12 +30,13 @@ export class AbsolutePositionTracker {
   private totalDistance = 0; // meters
   private lastTimestampMS: number | null = null;
   private lastPosition: THREE.Vector3 | null = null;
+  private lastIsRaceOn: boolean = false;
 
   // History buffer for rewind detection & rollback (max 6000 frames ~ 100s at 60Hz)
   private history: IntegratedPoint[] = [];
   private maxHistorySize = 6000;
 
-  constructor() {}
+  constructor() { }
 
   /**
    * Update tracker position directly from absolute packet world coordinates.
@@ -49,6 +50,10 @@ export class AbsolutePositionTracker {
     const euler = new THREE.Euler(-packet.pitch, -packet.yaw, packet.roll, 'YXZ');
     const localVel = new THREE.Vector3(packet.velocityX, packet.velocityY, -packet.velocityZ);
     this.worldVelocity.copy(localVel).applyEuler(euler);
+
+    // Check if unpaused (race resumed from menu/rewind)
+    const wasUnpaused = !this.lastIsRaceOn && packet.isRaceOn;
+    this.lastIsRaceOn = packet.isRaceOn;
 
     // First frame initialization (lock session origin at first packet location)
     if (this.lastTimestampMS === null || this.origin === null) {
@@ -76,56 +81,7 @@ export class AbsolutePositionTracker {
       return initialPoint;
     }
 
-    const timeDiff = currentTs - this.lastTimestampMS;
-
-    // 1. Rewind Detection (time jump backward > 500ms)
-    if (timeDiff < -500) {
-      this.state = 'Rewind';
-      this.lastTimestampMS = currentTs;
-      this.rawPosition.copy(rawPos);
-      this.position.copy(rawPos).sub(this.origin);
-      this.lastPosition = this.position.clone();
-
-      // Rollback history to match current timestamp
-      const rollbackIndex = this.history.findIndex((pt) => pt.timestampMS >= currentTs);
-      if (rollbackIndex !== -1) {
-        this.history = this.history.slice(0, Math.max(1, rollbackIndex));
-      }
-
-      return {
-        timestampMS: currentTs,
-        position: this.position.clone(),
-        rawPosition: this.rawPosition.clone(),
-        worldVelocity: this.worldVelocity.clone(),
-        speed: packet.speed,
-        state: 'Rewind',
-        deltaDistance: 0,
-        yaw: packet.yaw,
-        pitch: packet.pitch,
-        roll: packet.roll,
-      };
-    }
-
-    // 2. Duplicate or Out-of-Order UDP packets (timeDiff <= 0)
-    if (timeDiff <= 0) {
-      this.rawPosition.copy(rawPos);
-      this.position.copy(rawPos).sub(this.origin);
-
-      return {
-        timestampMS: currentTs,
-        position: this.position.clone(),
-        rawPosition: this.rawPosition.clone(),
-        worldVelocity: this.worldVelocity.clone(),
-        speed: packet.speed,
-        state: this.state,
-        deltaDistance: 0,
-        yaw: packet.yaw,
-        pitch: packet.pitch,
-        roll: packet.roll,
-      };
-    }
-
-    // 3. Absolute Position Update
+    // 1. Absolute Position Update
     this.lastTimestampMS = currentTs;
     this.rawPosition.copy(rawPos);
     this.position.copy(rawPos).sub(this.origin);
@@ -134,9 +90,14 @@ export class AbsolutePositionTracker {
     const deltaDist = this.lastPosition ? this.position.distanceTo(this.lastPosition) : 0;
     this.lastPosition = this.position.clone();
 
-    // 4. Warp Detection (teleport / fast travel > 150m)
-    if (deltaDist > 150) {
+    // 2. Rewind / Warp Detection
+    // If unpaused with a non-trivial jump, or huge single-frame teleport (> 150m for warp, > 8m after pause for rewind)
+    if (wasUnpaused && deltaDist > 5) {
+      this.state = 'Rewind';
+    } else if (deltaDist > 100) {
       this.state = 'Warp';
+    } else if (deltaDist > 15) {
+      this.state = 'Rewind';
     } else {
       this.state = 'Normal';
       this.totalDistance += deltaDist;

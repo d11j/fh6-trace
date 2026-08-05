@@ -38,7 +38,20 @@ export class HudManager {
   private calcWVelZEl: HTMLElement | null;
   private calcDistEl: HTMLElement | null;
 
-  private modeBadgeEl: HTMLElement | null;
+  // DOM Elements - Driver Inputs
+  private inputGearValEl: HTMLElement | null;
+  private inputAccelBarEl: HTMLElement | null;
+  private inputAccelValEl: HTMLElement | null;
+  private inputBrakeBarEl: HTMLElement | null;
+  private inputBrakeValEl: HTMLElement | null;
+  private inputSteerBarEl: HTMLElement | null;
+  private inputSteerValEl: HTMLElement | null;
+  private inputClutchValEl: HTMLElement | null;
+  private inputHbBadgeEl: HTMLElement | null;
+
+  // Header Dropdowns
+  private parseRateSelectEl: HTMLSelectElement | null;
+  private retentionSelectEl: HTMLSelectElement | null;
 
   // Control Buttons
   private modeMockBtn: HTMLElement | null;
@@ -57,6 +70,7 @@ export class HudManager {
   private isVectorsOn = true;
   private cameraModeCallback: ((mode: CameraTrackingMode) => void) | null = null;
   private clearTrajectoryCallback: (() => void) | null = null;
+  private retentionChangeCallback: ((seconds: number) => void) | null = null;
 
   constructor(client: TelemetryClient, vehicle: VehicleMarker) {
     this.client = client;
@@ -81,6 +95,21 @@ export class HudManager {
     this.telVelXEl = document.getElementById('hud-tel-vel-x');
     this.telVelYEl = document.getElementById('hud-tel-vel-y');
     this.telVelZEl = document.getElementById('hud-tel-vel-z');
+
+    // Bind DOM - Driver Inputs
+    this.inputGearValEl = document.getElementById('input-gear-val');
+    this.inputAccelBarEl = document.getElementById('input-accel-bar');
+    this.inputAccelValEl = document.getElementById('input-accel-val');
+    this.inputBrakeBarEl = document.getElementById('input-brake-bar');
+    this.inputBrakeValEl = document.getElementById('input-brake-val');
+    this.inputSteerBarEl = document.getElementById('input-steer-bar');
+    this.inputSteerValEl = document.getElementById('input-steer-val');
+    this.inputClutchValEl = document.getElementById('input-clutch-val');
+    this.inputHbBadgeEl = document.getElementById('input-hb-badge');
+
+    // Bind DOM - Header Selects
+    this.parseRateSelectEl = document.getElementById('select-parse-rate') as HTMLSelectElement;
+    this.retentionSelectEl = document.getElementById('select-retention') as HTMLSelectElement;
 
     // Bind DOM - Calculated
     this.calcStateEl = document.getElementById('hud-calc-state');
@@ -119,6 +148,10 @@ export class HudManager {
     this.clearTrajectoryCallback = cb;
   }
 
+  public onRetentionChange(cb: (points: number) => void): void {
+    this.retentionChangeCallback = cb;
+  }
+
   private setupListeners(): void {
     if (this.modeMockBtn) {
       this.modeMockBtn.addEventListener('click', () => this.client.setMode('mock'));
@@ -128,6 +161,22 @@ export class HudManager {
     }
     if (this.modeRealtimeBtn) {
       this.modeRealtimeBtn.addEventListener('click', () => this.client.setMode('realtime'));
+    }
+
+    if (this.parseRateSelectEl) {
+      this.parseRateSelectEl.addEventListener('change', (e) => {
+        const rate = parseInt((e.target as HTMLSelectElement).value, 10);
+        this.client.setParseRate(rate);
+      });
+    }
+
+    if (this.retentionSelectEl) {
+      this.retentionSelectEl.addEventListener('change', (e) => {
+        const points = parseInt((e.target as HTMLSelectElement).value, 10);
+        if (this.retentionChangeCallback) {
+          this.retentionChangeCallback(points);
+        }
+      });
     }
 
     if (this.recBtn) {
@@ -206,6 +255,62 @@ export class HudManager {
     if (this.telVelXEl) this.telVelXEl.textContent = packet.velocityX.toFixed(1);
     if (this.telVelYEl) this.telVelYEl.textContent = packet.velocityY.toFixed(1);
     if (this.telVelZEl) this.telVelZEl.textContent = packet.velocityZ.toFixed(1);
+
+    // Driver Inputs update
+    this.updateInputs(packet);
+  }
+
+  private updateInputs(packet: ForzaTelemetryPacket): void {
+    // Gear Display (0 = Reverse/Neutral, 1..10 = Gears, 11 = Shifting / Shift in Progress)
+    if (this.inputGearValEl) {
+      let gearStr = packet.gear.toString();
+      let isShifting = false;
+
+      if (packet.gear === 0) {
+        gearStr = 'R';
+      } else if (packet.gear === 11) {
+        gearStr = 'S'; // Shifting
+        isShifting = true;
+      }
+
+      this.inputGearValEl.textContent = gearStr;
+      this.inputGearValEl.classList.toggle('shifting', isShifting);
+    }
+
+    // Accel Pedal (0 - 255 -> 0 - 100%)
+    const accelPct = Math.round((packet.accel / 255) * 100);
+    if (this.inputAccelBarEl) this.inputAccelBarEl.style.width = `${accelPct}%`;
+    if (this.inputAccelValEl) this.inputAccelValEl.textContent = `${accelPct}%`;
+
+    // Brake Pedal (0 - 255 -> 0 - 100%)
+    const brakePct = Math.round((packet.brake / 255) * 100);
+    if (this.inputBrakeBarEl) this.inputBrakeBarEl.style.width = `${brakePct}%`;
+    if (this.inputBrakeValEl) this.inputBrakeValEl.textContent = `${brakePct}%`;
+
+    // Steer Input (-127 = Full Left, 0 = Center, 127 = Full Right)
+    // Map -127~127 to -100% ~ 100%
+    const steerPct = Math.max(-100, Math.min(100, Math.round((packet.steer / 127) * 100)));
+    const steerDeg = Math.round((packet.steer / 127) * 90); // Approx 90 deg range
+    if (this.inputSteerBarEl) {
+      if (steerPct >= 0) {
+        this.inputSteerBarEl.style.left = '50%';
+        this.inputSteerBarEl.style.width = `${steerPct / 2}%`;
+      } else {
+        this.inputSteerBarEl.style.left = `${50 + steerPct / 2}%`;
+        this.inputSteerBarEl.style.width = `${Math.abs(steerPct) / 2}%`;
+      }
+    }
+    if (this.inputSteerValEl) this.inputSteerValEl.textContent = `${steerDeg > 0 ? '+' : ''}${steerDeg}°`;
+
+    // Clutch (0 - 255 -> 0 - 100%)
+    const clutchPct = Math.round((packet.clutch / 255) * 100);
+    if (this.inputClutchValEl) this.inputClutchValEl.textContent = `${clutchPct}%`;
+
+    // Handbrake
+    if (this.inputHbBadgeEl) {
+      const isHb = packet.handBrake > 0;
+      this.inputHbBadgeEl.classList.toggle('active', isHb);
+    }
   }
 
   public updateCalculated(pt: IntegratedPoint, totalDistance: number): void {

@@ -122,6 +122,10 @@ export class TelemetryClient {
     this.sendCommand({ type: 'stop_recording' });
   }
 
+  public setParseRate(rate: number): void {
+    this.sendCommand({ type: 'set_parse_rate', parseRate: rate });
+  }
+
   private sendCommand(cmd: ClientCommand): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(cmd));

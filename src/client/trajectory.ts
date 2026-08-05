@@ -52,9 +52,23 @@ export class TrajectoryRenderer {
   private maxPointsPerSegment = 5000; // split to avoid giant geometries
   private ribbonWidth = 1.8; // meters (vehicle track width)
   private debug = false;
+  private maxRetentionPoints = 0; // 0 = Unlimited retention
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
+  }
+
+  /**
+   * Set maximum retained sample points (0 = Unlimited)
+   */
+  public setMaxRetentionPoints(points: number): void {
+    this.maxRetentionPoints = points;
+    console.log(`[trajectory.ts] Retention set to ${points === 0 ? 'Unlimited' : points + ' points'}`);
+    this.pruneOldVertices(0);
+  }
+
+  public getMaxRetentionPoints(): number {
+    return this.maxRetentionPoints;
   }
 
   /**
@@ -136,27 +150,21 @@ export class TrajectoryRenderer {
    * Add a new integrated point with posture (Yaw, Pitch, Roll) to the 3D ribbon trajectory
    */
   public addPoint(pt: IntegratedPoint): void {
-    // 1. Handle Rewind rollback
-    if (pt.state === 'Rewind') {
-      this.rollbackToTimestamp(pt.timestampMS);
-      console.log('[trajectory.ts] Rewind: rollbackToTimestamp(' + pt.timestampMS + ')');
-      return;
-    }
-
-    // 2. Handle Warp or segment split requirement
+    // 1. Handle Warp, Rewind, or segment split requirement (discontinuity jump)
     if (
+      pt.state === 'Rewind' ||
       pt.state === 'Warp' ||
       !this.currentSegment ||
       this.currentSegment.vertexRecords.length >= this.maxPointsPerSegment
     ) {
       this.currentSegment = this.createNewSegment();
-      console.log('[trajectory.ts] new segment created');
+      console.log(`[trajectory.ts] new segment created (state: ${pt.state})`);
     }
 
     const seg = this.currentSegment;
     const lastRec = seg.vertexRecords[seg.vertexRecords.length - 1];
 
-    // 3. Deduplication check
+    // 2. Deduplication check
     if (lastRec) {
       const dist = pt.position.distanceTo(lastRec.position);
       if (dist < this.minVertexDistance && seg.vertexRecords.length >= 2) {
@@ -165,7 +173,7 @@ export class TrajectoryRenderer {
       }
     }
 
-    // 4. Calculate vehicle local right vector using vehicle orientation Euler
+    // 3. Calculate vehicle local right vector using vehicle orientation Euler
     const euler = new THREE.Euler(-pt.pitch, -pt.yaw, pt.roll, 'YXZ');
     const right = new THREE.Vector3(1, 0, 0).applyEuler(euler);
     const halfWidth = this.ribbonWidth * 0.5;
@@ -202,7 +210,7 @@ export class TrajectoryRenderer {
       roll: pt.roll,
     });
 
-    // 5. Update BufferGeometry
+    // 4. Update BufferGeometry
     seg.geometry.setAttribute(
       'position',
       new THREE.Float32BufferAttribute(seg.positions, 3)
@@ -216,7 +224,7 @@ export class TrajectoryRenderer {
     }
     seg.geometry.computeBoundingSphere();
 
-    // 6. Update Debug Glowing Points (輝点) geometry if enabled
+    // 5. Update Debug Glowing Points (輝点) geometry if enabled
     if (this.debug) {
       const centerPositions: number[] = [];
       const centerColors: number[] = [];
@@ -234,6 +242,76 @@ export class TrajectoryRenderer {
         new THREE.Float32BufferAttribute(centerColors, 3)
       );
       seg.pointsGeometry.computeBoundingSphere();
+    }
+
+    // 6. Prune old vertices based on maxRetentionPoints limit
+    if (this.maxRetentionPoints > 0) {
+      this.pruneOldVertices(pt.timestampMS);
+    }
+  }
+
+  /**
+   * Remove oldest vertices if total accumulated points across all segments exceed maxRetentionPoints
+   */
+  private pruneOldVertices(_currentTs: number): void {
+    if (this.maxRetentionPoints <= 0) return;
+    const maxPoints = this.maxRetentionPoints;
+
+    // Count total vertex records across all segments
+    let totalPoints = 0;
+    for (const seg of this.segments) {
+      totalPoints += seg.vertexRecords.length;
+    }
+
+    // Remove points from oldest segment until totalPoints <= maxPoints
+    while (totalPoints > maxPoints && this.segments.length > 0) {
+      const oldestSeg = this.segments[0];
+
+      if (oldestSeg.vertexRecords.length > 0) {
+        oldestSeg.vertexRecords.shift();
+        oldestSeg.positions.splice(0, 6);
+        oldestSeg.colors.splice(0, 6);
+        if (oldestSeg.indices.length >= 6) {
+          oldestSeg.indices.splice(0, 6);
+          // Shift remaining indices down by 2 (2 vertices removed per point)
+          for (let idx = 0; idx < oldestSeg.indices.length; idx++) {
+            oldestSeg.indices[idx] = Math.max(0, oldestSeg.indices[idx] - 2);
+          }
+        }
+        totalPoints--;
+
+        // Update geometry of affected oldest segment
+        if (oldestSeg.vertexRecords.length > 0) {
+          oldestSeg.geometry.setAttribute(
+            'position',
+            new THREE.Float32BufferAttribute(oldestSeg.positions, 3)
+          );
+          oldestSeg.geometry.setAttribute(
+            'color',
+            new THREE.Float32BufferAttribute(oldestSeg.colors, 3)
+          );
+          if (oldestSeg.indices.length > 0) {
+            oldestSeg.geometry.setIndex(oldestSeg.indices);
+          } else {
+            oldestSeg.geometry.setIndex(null);
+          }
+          oldestSeg.geometry.computeBoundingSphere();
+        }
+      }
+
+      // Dispose and remove oldest segment if empty
+      if (oldestSeg.vertexRecords.length === 0) {
+        this.scene.remove(oldestSeg.mesh);
+        this.scene.remove(oldestSeg.pointsMesh);
+        oldestSeg.geometry.dispose();
+        oldestSeg.material.dispose();
+        oldestSeg.pointsGeometry.dispose();
+        oldestSeg.pointsMaterial.dispose();
+        this.segments.shift();
+        if (this.currentSegment === oldestSeg) {
+          this.currentSegment = this.segments[this.segments.length - 1] || null;
+        }
+      }
     }
   }
 

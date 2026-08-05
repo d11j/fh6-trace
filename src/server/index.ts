@@ -26,6 +26,9 @@ class TelemetryServer {
   private player: TelemetryPlayer;
   private clients: Set<WebSocket> = new Set();
   private sampleLogPath: string;
+  private lastReceivedTs: number = -1;
+  private parseRateHz: number = 60; // Default 60Hz
+  private lastBroadcastWallTime: number = 0;
 
   constructor() {
     this.recorder = new TelemetryRecorder();
@@ -90,7 +93,14 @@ class TelemetryServer {
     this.udpSocket.on('message', (msg) => {
       if (this.mode === 'realtime') {
         const packet = parseForzaPacket(msg);
+
         if (packet) {
+          // 重複パケットは処理しない
+          if (this.lastReceivedTs == packet.timestampMS) {
+            return;
+          }
+
+          this.lastReceivedTs = packet.timestampMS;
           this.processPacket(packet);
         }
       }
@@ -131,6 +141,13 @@ class TelemetryServer {
           this.player.setSpeed(cmd.replaySpeed);
         }
         break;
+      case 'set_parse_rate':
+        if (cmd.parseRate && cmd.parseRate > 0) {
+          this.parseRateHz = cmd.parseRate;
+          console.log(`[Server] Parse / Broadcast rate set to ${this.parseRateHz} Hz`);
+          this.broadcastStatus();
+        }
+        break;
     }
   }
 
@@ -158,14 +175,22 @@ class TelemetryServer {
   }
 
   private processPacket(packet: ForzaTelemetryPacket): void {
-    // 1. Record if active
+    // 1. Record if active (Full 60Hz precision)
     this.recorder.writePacket(packet);
 
-    // 2. Broadcast via WebSocket
+    // 2. Throttle WebSocket broadcast based on parseRateHz
+    const now = Date.now();
+    const minIntervalMs = 1000 / Math.max(1, this.parseRateHz);
+    if (this.parseRateHz < 60 && now - this.lastBroadcastWallTime < minIntervalMs - 2) {
+      return;
+    }
+    this.lastBroadcastWallTime = now;
+
+    // 3. Broadcast via WebSocket
     const serverMsg: ServerMessage = {
       type: 'telemetry',
       packet,
-      timestamp: Date.now(),
+      timestamp: now,
     };
     const payload = JSON.stringify(serverMsg);
 
@@ -186,6 +211,7 @@ class TelemetryServer {
       udpPort: UDP_PORT,
       currentReplayFile: this.mode === 'replay' ? path.basename(this.sampleLogPath) : undefined,
       replayProgress: this.mode === 'replay' ? this.player.getProgress() : undefined,
+      parseRateHz: this.parseRateHz,
     };
   }
 

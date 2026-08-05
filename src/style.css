@@ -707,3 +707,195 @@ html, body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(6, 182, 212, 0.4);
 }
+
+/* Header Nav Select Groups */
+.select-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.nav-select {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+/* Driver Inputs Gauge Panel */
+.inputs-grid {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.gear-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 15, 25, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 6px 12px;
+  min-width: 52px;
+}
+
+.input-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.gear-badge {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+  line-height: 1;
+  margin-top: 2px;
+  transition: color 0.1s ease, text-shadow 0.1s ease;
+}
+
+.gear-badge.shifting {
+  color: var(--accent-amber);
+  text-shadow: 0 0 14px rgba(245, 158, 11, 0.9);
+  animation: gearPulse 0.3s infinite alternate ease-in-out;
+}
+
+@keyframes gearPulse {
+  from {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.pedals-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.input-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  width: 26px;
+}
+
+.accel-label {
+  color: var(--accent-green);
+}
+
+.brake-label {
+  color: var(--accent-red);
+}
+
+.steer-label {
+  color: var(--accent-cyan);
+}
+
+.bar-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.05s linear;
+}
+
+.accel-fill {
+  background: linear-gradient(90deg, #10b981, #34d399);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.brake-fill {
+  background: linear-gradient(90deg, #ef4444, #f87171);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+}
+
+.steer-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.steer-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.4);
+  z-index: 2;
+  transform: translateX(-50%);
+}
+
+.steer-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 6px rgba(6, 182, 212, 0.5);
+}
+
+.bar-val {
+  font-size: 0.72rem;
+  width: 32px;
+  text-align: right;
+  color: var(--text-main);
+}
+
+.flex-sub-inputs {
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.sub-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.sub-label strong {
+  color: var(--text-main);
+}
+
+.hb-badge {
+  font-size: 0.62rem;
+  padding: 1px 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.1s ease;
+}
+
+.hb-badge.active {
+  background: rgba(245, 158, 11, 0.3);
+  color: var(--accent-amber);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}

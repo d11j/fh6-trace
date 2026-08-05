@@ -161,9 +161,9 @@ export class MockTelemetryGenerator {
       racePosition: 1,
       accel: Math.floor(Math.min(255, Math.max(0, accelZ * 100 + 100))),
       brake: Math.floor(Math.min(255, Math.max(0, -accelZ * 100))),
-      clutch: 0,
+      clutch: (Math.floor(t * 2) % 10 === 0) ? 220 : 0, // Periodically press clutch during shift
       handBrake: 0,
-      gear: speedKmh < 40 ? 2 : speedKmh < 80 ? 3 : speedKmh < 120 ? 4 : 5,
+      gear: (Math.floor(t * 2) % 10 === 0) ? 11 : (speedKmh < 40 ? 2 : speedKmh < 80 ? 3 : speedKmh < 120 ? 4 : 5),
       steer: Math.floor(Math.min(127, Math.max(-127, yawRate * 100))),
       normalizedDrivingLine: 0,
       normalizedAIBrakeDifference: 0,

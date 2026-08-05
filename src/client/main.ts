@@ -37,6 +37,11 @@ function initApp(): void {
     appScene.setCameraMode(mode);
   });
 
+  // Bind Trajectory Retention change
+  hud.onRetentionChange((points) => {
+    trajectory.setMaxRetentionPoints(points);
+  });
+
   // Bind Clear Trajectory button
   hud.onClearTrajectory(() => {
     trajectory.clear();
