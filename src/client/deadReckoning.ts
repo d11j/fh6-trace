@@ -32,9 +32,7 @@ export class AbsolutePositionTracker {
   private lastPosition: THREE.Vector3 | null = null;
   private lastIsRaceOn: boolean = false;
 
-  // History buffer for rewind detection & rollback (max 6000 frames ~ 100s at 60Hz)
-  private history: IntegratedPoint[] = [];
-  private maxHistorySize = 6000;
+
 
   constructor() { }
 
@@ -77,7 +75,6 @@ export class AbsolutePositionTracker {
         roll: packet.roll,
       };
 
-      this.addHistoryPoint(initialPoint);
       return initialPoint;
     }
 
@@ -116,15 +113,7 @@ export class AbsolutePositionTracker {
       roll: packet.roll,
     };
 
-    this.addHistoryPoint(point);
     return point;
-  }
-
-  private addHistoryPoint(pt: IntegratedPoint): void {
-    this.history.push(pt);
-    if (this.history.length > this.maxHistorySize) {
-      this.history.shift();
-    }
   }
 
   public reset(): void {
@@ -136,7 +125,6 @@ export class AbsolutePositionTracker {
     this.totalDistance = 0;
     this.lastTimestampMS = null;
     this.lastPosition = null;
-    this.history = [];
   }
 
   public getPosition(): THREE.Vector3 {

@@ -13,12 +13,7 @@ export class HudManager {
   private netHzEl: HTMLElement | null;
   private netDtEl: HTMLElement | null;
 
-  // DOM Elements - Telemetry (Raw)
-  private telSpeedEl: HTMLElement | null;
-  private telRpmEl: HTMLElement | null;
-  private telYawEl: HTMLElement | null;
-  private telPitchEl: HTMLElement | null;
-  private telRollEl: HTMLElement | null;
+  private modeBadgeEl: HTMLElement | null;
 
   private telAccXEl: HTMLElement | null;
   private telAccYEl: HTMLElement | null;
@@ -81,12 +76,6 @@ export class HudManager {
     this.netHzEl = document.getElementById('hud-net-hz');
     this.netDtEl = document.getElementById('hud-net-dt');
 
-    // Bind DOM - Raw Telemetry
-    this.telSpeedEl = document.getElementById('hud-tel-speed');
-    this.telRpmEl = document.getElementById('hud-tel-rpm');
-    this.telYawEl = document.getElementById('hud-tel-yaw');
-    this.telPitchEl = document.getElementById('hud-tel-pitch');
-    this.telRollEl = document.getElementById('hud-tel-roll');
 
     this.telAccXEl = document.getElementById('hud-tel-acc-x');
     this.telAccYEl = document.getElementById('hud-tel-acc-y');
@@ -240,13 +229,6 @@ export class HudManager {
     if (this.netHzEl) this.netHzEl.textContent = `${stats.hz} Hz`;
     if (this.netDtEl) this.netDtEl.textContent = `${deltaT.toFixed(1)} ms`;
 
-    const speedKmh = (packet.speed * 3.6).toFixed(1);
-    if (this.telSpeedEl) this.telSpeedEl.textContent = `${speedKmh} km/h`;
-    if (this.telRpmEl) this.telRpmEl.textContent = `${Math.round(packet.currentEngineRpm)} RPM`;
-
-    if (this.telYawEl) this.telYawEl.textContent = packet.yaw.toFixed(2);
-    if (this.telPitchEl) this.telPitchEl.textContent = packet.pitch.toFixed(2);
-    if (this.telRollEl) this.telRollEl.textContent = packet.roll.toFixed(2);
 
     if (this.telAccXEl) this.telAccXEl.textContent = packet.accelerationX.toFixed(1);
     if (this.telAccYEl) this.telAccYEl.textContent = packet.accelerationY.toFixed(1);

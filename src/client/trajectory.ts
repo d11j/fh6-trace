@@ -316,60 +316,6 @@ export class TrajectoryRenderer {
   }
 
   /**
-   * Rollback vertex buffer to points before timestampMS
-   */
-  private rollbackToTimestamp(targetTs: number): void {
-    for (let i = this.segments.length - 1; i >= 0; i--) {
-      const seg = this.segments[i];
-      let removeCount = 0;
-
-      while (seg.vertexRecords.length > 0) {
-        const last = seg.vertexRecords[seg.vertexRecords.length - 1];
-        if (last.timestampMS > targetTs) {
-          seg.vertexRecords.pop();
-          seg.positions.splice(seg.positions.length - 6, 6);
-          seg.colors.splice(seg.colors.length - 6, 6);
-          if (seg.indices.length >= 6) {
-            seg.indices.splice(seg.indices.length - 6, 6);
-          }
-          removeCount++;
-        } else {
-          break;
-        }
-      }
-
-      if (seg.vertexRecords.length === 0) {
-        // Remove empty segment
-        this.scene.remove(seg.mesh);
-        this.scene.remove(seg.pointsMesh);
-        seg.geometry.dispose();
-        seg.material.dispose();
-        seg.pointsGeometry.dispose();
-        seg.pointsMaterial.dispose();
-        this.segments.splice(i, 1);
-        if (this.currentSegment === seg) {
-          this.currentSegment = this.segments[this.segments.length - 1] || null;
-        }
-      } else if (removeCount > 0) {
-        seg.geometry.setAttribute(
-          'position',
-          new THREE.Float32BufferAttribute(seg.positions, 3)
-        );
-        seg.geometry.setAttribute(
-          'color',
-          new THREE.Float32BufferAttribute(seg.colors, 3)
-        );
-        if (seg.indices.length > 0) {
-          seg.geometry.setIndex(seg.indices);
-        } else {
-          seg.geometry.setIndex(null);
-        }
-        seg.geometry.computeBoundingSphere();
-      }
-    }
-  }
-
-  /**
    * Update resolution on screen resize (no-op for BufferGeometry ribbon mesh)
    */
   public onWindowResize(_width: number, _height: number): void {

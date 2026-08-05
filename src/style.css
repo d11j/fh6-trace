@@ -239,88 +239,10 @@ html, body {
   border: 1px solid rgba(139, 92, 246, 0.4);
 }
 
-/* 3D Legend Box (Bottom-Left) */
-.vector-legend-panel {
-  position: absolute;
-  bottom: 24px;
-  left: 24px;
-  padding: 14px 18px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 240px;
-}
-
-.legend-header {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.legend-items {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.82rem;
-}
-
-.legend-icon {
-  font-size: 1.1rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.vel-icon {
-  color: var(--accent-cyan);
-  text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
-}
-
-.accel-icon {
-  color: var(--accent-amber);
-  text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
-}
-
-.legend-label {
-  color: var(--text-main);
-  font-weight: 500;
-}
-
-.legend-label small {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  margin-left: 4px;
-}
-
-.heatmap-legend {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.heatmap-bar {
-  width: 100%;
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(to right, #06b6d4, #10b981, #f59e0b, #ef4444);
-}
-
-.heatmap-labels {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
+.state-paused {
+  background: rgba(139, 92, 246, 0.2);
+  color: var(--accent-purple);
+  border: 1px solid rgba(139, 92, 246, 0.4);
 }
 
 /* HUD Overlay Side Panel */
