@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forza Telemetry 3D Trajectory Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- 3D Canvas Container -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- UI Header Overlay -->
+    <header class="app-header glass-panel">
+      <div class="brand">
+        <span class="status-dot online"></span>
+        <h1>Forza Telemetry 3D</h1>
+        <span id="hud-mode-badge" class="badge phase-badge">MODE: REALTIME UDP</span>
+      </div>
+      <div class="header-controls">
+        <div class="btn-group">
+          <button id="btn-mode-mock" class="btn btn-mode">Mock</button>
+          <button id="btn-mode-replay" class="btn btn-mode">Replay</button>
+          <button id="btn-mode-realtime" class="btn btn-mode active-mode">Realtime UDP</button>
+        </div>
+        <div class="select-group">
+          <label for="select-parse-rate">Rate:</label>
+          <select id="select-parse-rate" class="custom-select nav-select">
+            <option value="60" selected>60 Hz</option>
+            <option value="30">30 Hz</option>
+            <option value="20">20 Hz</option>
+            <option value="10">10 Hz</option>
+          </select>
+        </div>
+        <div class="select-group">
+          <label for="select-retention">Retention:</label>
+          <select id="select-retention" class="custom-select nav-select">
+            <option value="0">Unlimited</option>
+            <option value="500">500 pts</option>
+            <option value="1000">1,000 pts</option>
+            <option value="3000" selected>3,000 pts</option>
+            <option value="5000">5,000 pts</option>
+          </select>
+        </div>
+        <button id="btn-recording" class="btn btn-rec">⏺ Start Rec</button>
+        <button id="btn-debug-inspector" class="btn btn-secondary">
+          🐛 Debug Inspector <small style="opacity: 0.6; font-size: 0.75em;">(F2)</small>
+        </button>
+        <button id="reset-cam-btn" class="btn btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Reset View
+        </button>
+      </div>
+    </header>
+
+    <!-- HUD Overlay Side Panel -->
+    <div id="hud-overlay" class="hud-overlay glass-panel">
+      <div class="hud-header">
+        <h2>Telemetry</h2>
+        <div class="hud-marker-selector">
+          <label for="select-marker-style">Marker:</label>
+          <select id="select-marker-style" class="custom-select">
+            <option value="triangle" selected>Triangle 📐</option>
+            <option value="sportsCar">Sports Car 🏎️</option>
+            <option value="simpleBox">Simple Box 📦</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Camera Control Section -->
+      <div class="hud-section">
+        <h3>Camera Tracking</h3>
+        <div class="btn-group camera-btn-group">
+          <button id="btn-cam-free" class="btn btn-sm">Free</button>
+          <button id="btn-cam-follow" class="btn btn-sm active-mode">Follow</button>
+          <button id="btn-cam-chase" class="btn btn-sm">Chase 3P</button>
+        </div>
+      </div>
+
+      <!-- 3D Grid Settings Section -->
+      <div class="hud-section">
+        <h3>3D Grid Settings</h3>
+        <div class="hud-row" style="margin-bottom: 6px;">
+          <label for="select-grid-mode" style="font-size: 0.8em; opacity: 0.8;">Grid Mode:</label>
+          <select id="select-grid-mode" class="custom-select" style="padding: 2px 6px; font-size: 0.8em;">
+            <option value="dynamic" selected>Dynamic Follow 🌐</option>
+            <option value="dual">Dual (Follow + Ground) 📐</option>
+            <option value="origin">Fixed Origin ⚓</option>
+          </select>
+        </div>
+        <div class="hud-row">
+          <label for="chk-height-guide" style="font-size: 0.8em; opacity: 0.8; cursor: pointer;">Show Altitude Guide:</label>
+          <input type="checkbox" id="chk-height-guide" checked style="cursor: pointer; accent-color: #06b6d4;" />
+        </div>
+      </div>
+
+      <!-- Driver Inputs Section -->
+      <div class="hud-section inputs-section">
+        <h3>Driver Inputs</h3>
+        <div class="inputs-grid">
+          <div class="gear-box">
+            <span class="input-label">GEAR</span>
+            <span id="input-gear-val" class="gear-badge">N</span>
+          </div>
+          <div class="pedals-box">
+            <div class="input-bar-row">
+              <span class="bar-label accel-label">ACC</span>
+              <div class="bar-track">
+                <div id="input-accel-bar" class="bar-fill accel-fill" style="width: 0%;"></div>
+              </div>
+              <span id="input-accel-val" class="bar-val mono">0%</span>
+            </div>
+            <div class="input-bar-row">
+              <span class="bar-label brake-label">BRK</span>
+              <div class="bar-track">
+                <div id="input-brake-bar" class="bar-fill brake-fill" style="width: 0%;"></div>
+              </div>
+              <span id="input-brake-val" class="bar-val mono">0%</span>
+            </div>
+            <div class="input-bar-row">
+              <span class="bar-label steer-label">STR</span>
+              <div class="bar-track steer-track">
+                <div id="input-steer-center-line" class="steer-center-line"></div>
+                <div id="input-steer-bar" class="bar-fill steer-fill" style="width: 0%; left: 50%;"></div>
+              </div>
+              <span id="input-steer-val" class="bar-val mono">0°</span>
+            </div>
+            <div class="input-bar-row flex-sub-inputs">
+              <span class="sub-label">CLT: <strong id="input-clutch-val">0%</strong></span>
+              <span id="input-hb-badge" class="badge hb-badge">HBK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-section">
+        <h3>Absolute 3D Position</h3>
+        <div class="hud-row">
+          <span>State:</span>
+          <span id="hud-calc-state" class="badge state-badge state-normal">NORMAL</span>
+        </div>
+        <div class="hud-row">
+          <span>Position X, Y, Z (m):</span>
+          <span class="hud-value mono"><span id="hud-calc-pos-x">0.0</span>, <span id="hud-calc-pos-y">0.0</span>, <span
+              id="hud-calc-pos-z">0.0</span></span>
+        </div>
+        <div class="hud-row">
+          <span>World Vel (m/s):</span>
+          <span class="hud-value mono"><span id="hud-calc-wvel-x">0.0</span>, <span id="hud-calc-wvel-y">0.0</span>,
+            <span id="hud-calc-wvel-z">0.0</span></span>
+        </div>
+        <div class="hud-row">
+          <span>Total Distance:</span>
+          <span id="hud-calc-dist" class="hud-value highlight-val mono">0.0 m</span>
+        </div>
+      </div>
+
+      <div class="hud-section">
+        <h3>Network</h3>
+        <div class="hud-row">
+          <span>Status:</span>
+          <span id="hud-net-status" class="hud-value status-active">CONNECTING</span>
+        </div>
+        <div class="hud-row">
+          <span>Packet Rate:</span>
+          <span id="hud-net-hz" class="hud-value mono">-- Hz</span>
+        </div>
+        <div class="hud-row">
+          <span>Δt Frame:</span>
+          <span id="hud-net-dt" class="hud-value mono">-- ms</span>
+        </div>
+      </div>
+
+      <div class="hud-section">
+        <h3 class="vector-title vel-title"><span>➔</span> Local Velocity Vector</h3>
+        <div class="hud-row">
+          <span>Vx, Vy, Vz (m/s):</span>
+          <span class="hud-value mono"><span id="hud-tel-vel-x">0.0</span>, <span id="hud-tel-vel-y">0.0</span>, <span
+              id="hud-tel-vel-z">0.0</span></span>
+        </div>
+        <h3 class="vector-title accel-title"><span>➔</span> Local Acceleration Vector</h3>
+        <div class="hud-row">
+          <span>Ax, Ay, Az (m/s):</span>
+          <span class="hud-value mono"><span id="hud-tel-acc-x">0.0</span>, <span id="hud-tel-acc-y">0.0</span>, <span
+              id="hud-tel-acc-z">0.0</span></span>
+        </div>
+      </div>
+
+      <div class="hud-footer">
+        <button id="btn-toggle-vectors" class="btn btn-toggle active-btn">Vectors: ON</button>
+        <button id="btn-clear-traj" class="btn btn-danger">Clear Trajectory</button>
+      </div>
+    </div>
+
+    <!-- Full Telemetry Debug Inspector Modal -->
+    <div id="debug-inspector-modal" class="debug-modal-backdrop hidden">
+      <div class="debug-modal-window glass-panel">
+        <div class="debug-modal-header">
+          <div class="debug-title-area">
+            <span class="debug-icon">🐛</span>
+            <h2>UDP Telemetry Packet Inspector</h2>
+            <span id="debug-field-counter" class="badge phase-badge">90 / 90 fields</span>
+          </div>
+          <div class="debug-header-actions">
+            <button id="btn-debug-pause" class="btn btn-sm btn-secondary">⏸ Pause Live</button>
+            <button id="btn-debug-copy" class="btn btn-sm btn-secondary">📋 Copy JSON</button>
+            <button id="btn-close-debug-modal" class="btn btn-sm btn-close">✕</button>
+          </div>
+        </div>
+
+        <!-- Search & Filter Tabs Bar -->
+        <div class="debug-toolbar">
+          <div class="debug-search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="debug-search-input"
+              placeholder="Search telemetry key or label (e.g. slip, rpm, gear)..." />
+          </div>
+          <div id="debug-category-tabs" class="debug-category-tabs">
+            <button class="debug-tab active" data-cat="all">All (90)</button>
+            <button class="debug-tab" data-cat="general">General</button>
+            <button class="debug-tab" data-cat="engine">Engine</button>
+            <button class="debug-tab" data-cat="motion">Motion</button>
+            <button class="debug-tab" data-cat="wheels">Wheels & Tires</button>
+            <button class="debug-tab" data-cat="race">Race & Laps</button>
+            <button class="debug-tab" data-cat="inputs">Controls</button>
+          </div>
+        </div>
+
+        <!-- Grid Container for all 90 field cards -->
+        <div id="debug-grid-container" class="debug-grid-container custom-scrollbar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/client/main.ts"></script>
+</body>
+
+</html>
