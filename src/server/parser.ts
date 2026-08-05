@@ -95,7 +95,7 @@ export function parseForzaPacket(buffer: Buffer): ForzaTelemetryPacket | null {
   const currentLap = readF32();
   const currentRaceTime = readF32();
 
-  const hasV2Fields = buffer.length >= 343;
+  const hasV2Fields = buffer.length >= 311;
   const lapNumber = hasV2Fields ? readU16() : 0;
   const racePosition = hasV2Fields ? readU8() : 0;
   const accel = hasV2Fields ? readU8() : 0;
