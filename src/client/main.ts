@@ -27,7 +27,9 @@ function initApp(): void {
   });
 
   // 4. Initialize Telemetry WebSocket Client
-  const telemetryClient = new TelemetryClient('ws://localhost:8080');
+  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsHost = window.location.hostname || 'localhost';
+  const telemetryClient = new TelemetryClient(`${wsProtocol}//${wsHost}:8080`);
 
   // 5. Initialize HUD Manager
   const hud = new HudManager(telemetryClient, vehicle);

@@ -1,4 +1,4 @@
-import { ForzaTelemetryPacket } from '../shared/types';
+import { ForzaTelemetryPacket } from '../shared/types.js';
 import * as fs from 'fs';
 import * as path from 'path';
 

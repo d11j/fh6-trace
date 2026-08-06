@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ForzaTelemetryPacket } from '../shared/types';
+import { ForzaTelemetryPacket } from '../shared/types.js';
 
 export class TelemetryRecorder {
   private isRecording = false;
