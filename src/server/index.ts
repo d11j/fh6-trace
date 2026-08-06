@@ -1,4 +1,5 @@
 import * as dgram from 'node:dgram';
+import * as http from 'node:http';
 import * as path from 'path';
 import * as fs from 'fs';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -8,18 +9,24 @@ import {
   ServerStatus,
   ServerMessage,
   ClientCommand,
-} from '../shared/types';
-import { parseForzaPacket } from './parser';
-import { TelemetryRecorder } from './recorder';
-import { MockTelemetryGenerator } from './mock';
-import { TelemetryPlayer } from './player';
+} from '../shared/types.js';
+import { parseForzaPacket } from './parser.js';
+import { TelemetryRecorder } from './recorder.js';
+import { MockTelemetryGenerator } from './mock.js';
+import { TelemetryPlayer } from './player.js';
 
 const UDP_PORT = 5300;
 const WS_PORT = 8080;
+const HTTP_PORT = process.env.PORT
+  ? parseInt(process.env.PORT, 10)
+  : process.env.HTTP_PORT
+  ? parseInt(process.env.HTTP_PORT, 10)
+  : 3000;
 
 class TelemetryServer {
   private udpSocket: dgram.Socket | null = null;
   private wss: WebSocketServer | null = null;
+  private httpServer: http.Server | null = null;
   private mode: TransportMode = 'realtime'; // Default to Realtime UDP mode
   private recorder: TelemetryRecorder;
   private mockGen: MockTelemetryGenerator;
@@ -45,6 +52,10 @@ class TelemetryServer {
   }
 
   public start(): void {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const hasDist = fs.existsSync(distDir);
+
+    this.setupHttpServer(distDir);
     this.setupWebSocketServer();
     this.setupUdpSocket();
     this.switchMode(this.mode);
@@ -53,8 +64,64 @@ class TelemetryServer {
     console.log(` Forza Telemetry Backend Server Started`);
     console.log(` - UDP Listener: dgram on port ${UDP_PORT}`);
     console.log(` - WebSocket Server: ws://localhost:${WS_PORT}`);
+    if (hasDist) {
+      console.log(` - HTTP Web App: http://localhost:${HTTP_PORT}`);
+    } else {
+      console.log(` - HTTP Web App: Disabled (Run 'npm run build' to enable)`);
+    }
     console.log(` - Initial Mode: ${this.mode.toUpperCase()}`);
     console.log(`=======================================================`);
+  }
+
+  private setupHttpServer(distDir: string): void {
+    if (!fs.existsSync(distDir)) {
+      return;
+    }
+
+    const mimeTypes: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.svg': 'image/svg+xml',
+      '.ico': 'image/x-icon',
+      '.wasm': 'application/wasm',
+    };
+
+    this.httpServer = http.createServer((req, res) => {
+      try {
+        const reqUrl = req.url || '/';
+        const cleanUrl = reqUrl.split('?')[0];
+        let safePath = path.normalize(cleanUrl).replace(/^(\.\.[\/\\])+/, '');
+        if (safePath === '/' || safePath === '\\') {
+          safePath = '/index.html';
+        }
+
+        let filePath = path.join(distDir, safePath);
+
+        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+          // SPA Fallback to index.html
+          filePath = path.join(distDir, 'index.html');
+        }
+
+        const ext = path.extname(filePath).toLowerCase();
+        const contentType = mimeTypes[ext] || 'application/octet-stream';
+
+        const stream = fs.createReadStream(filePath);
+        res.writeHead(200, { 'Content-Type': contentType });
+        stream.pipe(res);
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('Internal Server Error');
+      }
+    });
+
+    this.httpServer.listen(HTTP_PORT, () => {
+      console.log(`[HTTP] Static file server listening on http://localhost:${HTTP_PORT}`);
+    });
   }
 
   private setupWebSocketServer(): void {

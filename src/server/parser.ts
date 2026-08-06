@@ -1,4 +1,4 @@
-import { ForzaTelemetryPacket } from '../shared/types';
+import { ForzaTelemetryPacket } from '../shared/types.js';
 
 /**
  * Parse binary UDP buffer received from Forza Horizon 6 Data Out.

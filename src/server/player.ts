@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { ForzaTelemetryPacket } from '../shared/types';
+import { ForzaTelemetryPacket } from '../shared/types.js';
 
 export class TelemetryPlayer {
   private packets: ForzaTelemetryPacket[] = [];
