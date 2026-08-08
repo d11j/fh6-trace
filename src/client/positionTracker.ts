@@ -19,7 +19,7 @@ export interface IntegratedPoint {
 /**
  * Absolute World Position Tracker.
  * Directly consumes Forza telemetry absolute world coordinates (positionX, positionY, positionZ)
- * eliminating numerical dead-reckoning integration drift.
+ * eliminating numerical integration drift.
  */
 export class AbsolutePositionTracker {
   private position: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
@@ -31,8 +31,6 @@ export class AbsolutePositionTracker {
   private lastTimestampMS: number | null = null;
   private lastPosition: THREE.Vector3 | null = null;
   private lastIsRaceOn: boolean = false;
-
-
 
   constructor() { }
 
@@ -147,7 +145,3 @@ export class AbsolutePositionTracker {
     return this.totalDistance;
   }
 }
-
-// Aliases for backward compatibility
-export { AbsolutePositionTracker as DeadReckoningIntegrator };
-export type DeadReckoningState = TrackingState;

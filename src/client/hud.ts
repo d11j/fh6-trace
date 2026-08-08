@@ -1,7 +1,7 @@
 import { ForzaTelemetryPacket, ServerStatus } from '../shared/types';
 import { TelemetryClient } from './telemetry';
 import { VehicleMarker, MarkerStyle } from './vehicle';
-import { IntegratedPoint } from './deadReckoning';
+import { IntegratedPoint } from './positionTracker';
 import { CameraTrackingMode } from './scene';
 import { GridMode } from './gridManager';
 

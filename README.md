@@ -1,6 +1,6 @@
 # Forza Telemetry 3D Trajectory Visualizer (`fh6-trace`)
 
-Forza Horizon / Forza Motorsport シリーズの UDP Data Out（テレメトリパケット）をリアルタイムで受信し、WebGL / Three.js 上の 3D 空間に車両位置・姿勢・リボン状走行軌跡（車速ヒートマップ）・物理ベクトル・ドライバ操作をリアルタイム描画する Web アプリケーションです。
+Forza Horizon 6の UDP Data Out（テレメトリパケット）をリアルタイムで受信し、WebGL / Three.js 上の 3D 空間に車両位置・姿勢・リボン状走行軌跡（車速ヒートマップ）・物理ベクトル・ドライバ操作をリアルタイム描画する Web アプリケーションです。
 
 ![Tech Stack](https://img.shields.io/badge/Stack-Vite%20%7C%20Three.js%20%7C%20TypeScript%20%7C%20Node.js-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -10,7 +10,7 @@ Forza Horizon / Forza Motorsport シリーズの UDP Data Out（テレメトリ�
 ## 🌟 主な機能 (Key Features)
 
 - 🏎️ **絶対座標 3D 走行軌跡 (Absolute World Position)**:
-  - パケット内の絶対ワールド座標 (`PositionX, PositionY, PositionZ`) を同期し、累積誤差ゼロで走行軌跡を描画。
+  - パケット内の絶対ワールド座標 (`PositionX, PositionY, PositionZ`) を同期し、走行軌跡を描画。
   - セッション開始位置を自動原点スナップ (`AbsolutePositionTracker`)。
 
 - 🌈 **車幅リボンメッシュ & 車速ヒートマップ (Ribbon Trajectory & Heatmap)**:
@@ -61,7 +61,7 @@ Forza Horizon / Forza Motorsport シリーズの UDP Data Out（テレメトリ�
                                                              [Vite + Three.js Frontend]
                                                               ├── Telemetry Client (telemetry.ts)
                                                               ├── 3D Scene Base & OrbitControls (scene.ts)
-                                                              ├── Absolute Position Tracker (deadReckoning.ts)
+                                                              ├── Absolute Position Tracker (positionTracker.ts)
                                                               ├── Ribbon Mesh Renderer (trajectory.ts)
                                                               ├── Dynamic Grid Manager (gridManager.ts)
                                                               ├── Vehicle Marker & Vectors (vehicle.ts)
@@ -163,7 +163,7 @@ fh6-trace/
         ├── main.ts               # フロントエンドメインループ & イベント疎通
         ├── scene.ts              # Three.js 3D シーン・カメラ・ OrbitControls
         ├── vehicle.ts            # 車両マーカー (三角/ボックス/スポーツカー) & 矢印ベクトル
-        ├── deadReckoning.ts      # 絶対座標トラッカー (AbsolutePositionTracker)
+        ├── positionTracker.ts    # 絶対座標トラッカー (AbsolutePositionTracker)
         ├── trajectory.ts         # リボン状 3D 軌跡メッシュ & 車速ヒートマップ
         ├── gridManager.ts        # 動的スナップグリッド & 標高ドロップライン
         ├── hud.ts                # Glassmorphic HUD パネル & ドライバ入力メーター
