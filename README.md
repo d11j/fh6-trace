@@ -1,6 +1,9 @@
-# Forza Telemetry 3D Trajectory Visualizer (`fh6-trace`)
+# Forza Horizon 6 Telemetry 3D Trajectory Visualizer (`fh6-trace`)
 
-Forza Horizon 6の UDP Data Out（テレメトリパケット）をリアルタイムで受信し、WebGL / Three.js 上の 3D 空間に車両位置・姿勢・リボン状走行軌跡（車速ヒートマップ）・物理ベクトル・ドライバ操作をリアルタイム描画する Web アプリケーションです。
+Forza Horizon 6 の UDP Data Out（テレメトリパケット）をリアルタイムで受信し、WebGL / Three.js 上の 3D 空間に車両位置・姿勢・リボン状走行軌跡（車速ヒートマップ）・物理ベクトル・ドライバ操作をリアルタイム描画する Web アプリケーションです。
+
+> **⚠️ 注意 / Note**
+> 本アプリケーションは **Forza Horizon 6** の UDP テレメトリ仕様に基づいて開発・動作確認を行っています。過去の Forza シリーズ（Forza Horizon 4/5, Forza Motorsport 等）での動作検証は行っておらず、FH6 以外のタイトルは動作保証・サポートの対象外となります。
 
 ![Tech Stack](https://img.shields.io/badge/Stack-Vite%20%7C%20Three.js%20%7C%20TypeScript%20%7C%20Node.js-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -46,27 +49,27 @@ Forza Horizon 6の UDP Data Out（テレメトリパケット）をリアルタ�
 ## 🏗️ アーキテクチャ (Architecture)
 
 ```text
-[Forza Horizon / Motorsport Game] -- UDP 5300 (Binary Packet 311~324B) --> [Node.js Backend]
-                                                                                │
-    ┌───────────────────────────────────────────────────────────────────────────┴───────────────────────────┐
-    │ Node.js Server (src/server/index.ts)                                                                  │
-    │ ├── dgram UDP Listener (port 5300) -> Binary Parser (parser.ts: 90+ fields)                          │
-    │ ├── Mock Generator (mock.ts) -> 60Hz Synthetic Circuit Telemetry                                      │
-    │ ├── JSONLines Recorder (recorder.ts) -> logs/telemetry_*.jsonl                                        │
-    │ ├── Replay Engine (player.ts) -> Timestamp-synchronized replay                                         │
-    │ └── WebSocket Server (ws://localhost:8080)                                                            │
-    └───────────────────────────────────────────────────────────────────────────┬───────────────────────────┘
-                                                                                │ WS (JSON Payload)
-                                                                                ▼
-                                                             [Vite + Three.js Frontend]
-                                                              ├── Telemetry Client (telemetry.ts)
-                                                              ├── 3D Scene Base & OrbitControls (scene.ts)
-                                                              ├── Absolute Position Tracker (positionTracker.ts)
-                                                              ├── Ribbon Mesh Renderer (trajectory.ts)
-                                                              ├── Dynamic Grid Manager (gridManager.ts)
-                                                              ├── Vehicle Marker & Vectors (vehicle.ts)
-                                                              ├── Glassmorphic HUD & Gauges (hud.ts)
-                                                              └── 90-Field Debug Inspector (debugInspector.ts)
+[Forza Horizon 6 Game] -- UDP 5300 (Binary Packet 324B) --> [Node.js Backend]
+                                                                        │
+    ┌───────────────────────────────────────────────────────────────────┴───────────────────────────┐
+    │ Node.js Server (src/server/index.ts)                                                          │
+    │ ├── dgram UDP Listener (port 5300) -> Binary Parser (parser.ts: 90+ fields)                  │
+    │ ├── Mock Generator (mock.ts) -> 60Hz Synthetic Circuit Telemetry                              │
+    │ ├── JSONLines Recorder (recorder.ts) -> logs/telemetry_*.jsonl                                │
+    │ ├── Replay Engine (player.ts) -> Timestamp-synchronized replay                                 │
+    │ └── WebSocket Server (ws://localhost:8080)                                                    │
+    └───────────────────────────────────────────────────────────────────┬───────────────────────────┘
+                                                                        │ WS (JSON Payload)
+                                                                        ▼
+                                                              [Vite + Three.js Frontend]
+                                                               ├── Telemetry Client (telemetry.ts)
+                                                               ├── 3D Scene Base & OrbitControls (scene.ts)
+                                                               ├── Absolute Position Tracker (positionTracker.ts)
+                                                               ├── Ribbon Mesh Renderer (trajectory.ts)
+                                                               ├── Dynamic Grid Manager (gridManager.ts)
+                                                               ├── Vehicle Marker & Vectors (vehicle.ts)
+                                                               ├── Glassmorphic HUD & Gauges (hud.ts)
+                                                               └── 90-Field Debug Inspector (debugInspector.ts)
 ```
 
 ---
@@ -108,16 +111,16 @@ npm start
 
 ---
 
-## 🎮 Forza ゲーム内設定 (Game Telemetry Settings)
+## 🎮 Forza Horizon 6 ゲーム内設定 (Game Telemetry Settings)
 
-Forza Horizon 4 / 5 または Forza Motorsport の設定画面にて、以下を設定します：
+Forza Horizon 6 の設定画面（HUD & テレメトリ設定）にて、以下を設定します：
 
 | 設定項目 | 設定値 |
 |---|---|
 | **Data Out (テレメトリ機能)** | **ON** |
 | **Data Out IP Address** | `127.0.0.1` (同一PCの場合) または アプリ実行PCのローカルIP |
-| **Data Out IP Port** | `5300` (または標準 `20777` ※ポート転送設定) |
-| **Data Out Packet Format** | `FM7` / `FH4` / `FH5` (SLED または Dash 形式) |
+| **Data Out IP Port** | `5300` (または設定したポート番号) |
+| **Data Out Packet Format** | `Dash` または `SLED` 形式 |
 
 ---
 
@@ -155,7 +158,7 @@ fh6-trace/
     │   └── types.ts              # ForzaTelemetryPacket & 通信インターフェース定義
     ├── server/                   # Node.js バックエンド
     │   ├── index.ts              # メインエントリーポイント (UDP 5300 / WS 8080 / HTTP 3000)
-    │   ├── parser.ts             # SLED/Dash パケットデコーダー (全90項目)
+    │   ├── parser.ts             # Forza Horizon 6 UDP パケットデコーダー (全90項目)
     │   ├── mock.ts               # 60Hz サーキット走行模擬データ生成器
     │   ├── recorder.ts           # JSONLines パケットキャプチャ保存モジュール
     │   └── player.ts             # タイムスタンプ同期再生エンジン
