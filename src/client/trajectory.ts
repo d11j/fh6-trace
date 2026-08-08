@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { IntegratedPoint } from './deadReckoning';
+import { IntegratedPoint } from './positionTracker';
 
 interface SegmentVertexRecord {
   timestampMS: number;

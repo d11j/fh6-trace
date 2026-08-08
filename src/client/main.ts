@@ -2,7 +2,7 @@ import { AppScene } from './scene';
 import { VehicleMarker } from './vehicle';
 import { TelemetryClient } from './telemetry';
 import { HudManager } from './hud';
-import { DeadReckoningIntegrator } from './deadReckoning';
+import { AbsolutePositionTracker } from './positionTracker';
 import { TrajectoryRenderer } from './trajectory';
 import { DebugInspector } from './debugInspector';
 
@@ -14,8 +14,8 @@ function initApp(): void {
   const vehicle = new VehicleMarker('triangle');
   vehicle.addToScene(appScene.scene);
 
-  // 3. Initialize Dead Reckoning Integrator & Trajectory Renderer
-  const deadReckoning = new DeadReckoningIntegrator();
+  // 3. Initialize Absolute Position Tracker & Trajectory Renderer
+  const positionTracker = new AbsolutePositionTracker();
   const trajectory = new TrajectoryRenderer(appScene.scene);
 
   // Initialize Debug Packet Inspector (Full 90 Fields Viewer)
@@ -57,7 +57,7 @@ function initApp(): void {
   // Bind Clear Trajectory button
   hud.onClearTrajectory(() => {
     trajectory.clear();
-    deadReckoning.reset();
+    positionTracker.reset();
     vehicle.setPosition(0, 0, 0);
     appScene.gridManager.reset();
     appScene.resetCamera(vehicle.group.position);
@@ -81,8 +81,8 @@ function initApp(): void {
       return;
     }
 
-    // 1) Dead Reckoning Integration (World position calculation)
-    const integrated = deadReckoning.update(packet);
+    // 1) Absolute Position Tracking (World position calculation)
+    const integrated = positionTracker.update(packet);
 
     // 2) Update Vehicle Marker position & posture rotation
     vehicle.setPosition(integrated.position.x, integrated.position.y, integrated.position.z);
@@ -105,7 +105,7 @@ function initApp(): void {
 
     // 7) Update Telemetry & Calculated HUD
     hud.updateTelemetry(packet, deltaT);
-    hud.updateCalculated(integrated, deadReckoning.getTotalDistance());
+    hud.updateCalculated(integrated, positionTracker.getTotalDistance());
   });
 
   // Handle Connection Status Updates
@@ -125,7 +125,7 @@ function initApp(): void {
   // 8. Render Loop
   appScene.startAnimationLoop();
 
-  console.log('[Phase 3] Dead Reckoning & Trajectory Visualizer initialized successfully.');
+  console.log('[Phase 3] Absolute Position Tracker & Trajectory Visualizer initialized successfully.');
 }
 
 window.addEventListener('DOMContentLoaded', () => {

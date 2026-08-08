@@ -4,7 +4,7 @@ import { ForzaTelemetryPacket } from '../shared/types.js';
  * Parse binary UDP buffer received from Forza Horizon 6 Data Out.
  */
 export function parseForzaPacket(buffer: Buffer): ForzaTelemetryPacket | null {
-  if (buffer.length < 311) {
+  if (buffer.length < 324) {
     return null;
   }
 
@@ -95,17 +95,16 @@ export function parseForzaPacket(buffer: Buffer): ForzaTelemetryPacket | null {
   const currentLap = readF32();
   const currentRaceTime = readF32();
 
-  const hasV2Fields = buffer.length >= 311;
-  const lapNumber = hasV2Fields ? readU16() : 0;
-  const racePosition = hasV2Fields ? readU8() : 0;
-  const accel = hasV2Fields ? readU8() : 0;
-  const brake = hasV2Fields ? readU8() : 0;
-  const clutch = hasV2Fields ? readU8() : 0;
-  const handBrake = hasV2Fields ? readU8() : 0;
-  const gear = hasV2Fields ? readU8() : 0;
-  const steer = hasV2Fields ? readS8() : 0;
-  const normalizedDrivingLine = hasV2Fields ? readS8() : 0;
-  const normalizedAIBrakeDifference = hasV2Fields ? readS8() : 0;
+  const lapNumber = readU16();
+  const racePosition = readU8();
+  const accel = readU8();
+  const brake = readU8();
+  const clutch = readU8();
+  const handBrake = readU8();
+  const gear = readU8();
+  const steer = readS8();
+  const normalizedDrivingLine = readS8();
+  const normalizedAIBrakeDifference = readS8();
 
   return {
     isRaceOn,
