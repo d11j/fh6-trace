@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ForzaTelemetryPacket } from '../shared/types';
 
-export type TrackingState = 'Normal' | 'Warp' | 'Rewind';
+export type TrackingState = 'Normal' | 'Warp' | 'Rewind' | 'Paused';
 
 export interface IntegratedPoint {
   timestampMS: number;
@@ -51,6 +51,23 @@ export class AbsolutePositionTracker {
     const wasUnpaused = !this.lastIsRaceOn && packet.isRaceOn;
     this.lastIsRaceOn = packet.isRaceOn;
 
+    // Handle Paused / Menu / Photo mode
+    if (!packet.isRaceOn) {
+      this.state = 'Paused';
+      return {
+        timestampMS: currentTs,
+        position: this.position.clone(),
+        rawPosition: rawPos.clone(),
+        worldVelocity: this.worldVelocity.clone(),
+        speed: packet.speed,
+        state: 'Paused',
+        deltaDistance: 0,
+        yaw: packet.yaw,
+        pitch: packet.pitch,
+        roll: packet.roll,
+      };
+    }
+
     // First frame initialization (lock session origin at first packet location)
     if (this.lastTimestampMS === null || this.origin === null) {
       this.origin = rawPos.clone();
@@ -86,16 +103,25 @@ export class AbsolutePositionTracker {
     this.lastPosition = this.position.clone();
 
     // 2. Rewind / Warp Detection
-    // If unpaused with a non-trivial jump, or huge single-frame teleport (> 150m for warp, > 8m after pause for rewind)
+    // If unpaused with a non-trivial jump, or huge single-frame teleport (> 520m for warp, > 15m for rewind, > 5m after pause)
     if (wasUnpaused && deltaDist > 5) {
       this.state = 'Rewind';
-    } else if (deltaDist > 100) {
+    } else if (deltaDist > 520) {
       this.state = 'Warp';
     } else if (deltaDist > 15) {
       this.state = 'Rewind';
     } else {
       this.state = 'Normal';
       this.totalDistance += deltaDist;
+    }
+
+    // 3. Handle Warp state (reset session origin to new absolute warp position)
+    if (this.state === 'Warp') {
+      console.log(`[AbsolutePositionTracker] Warp detected! Jump distance: ${deltaDist.toFixed(2)}m (Threshold: >520m)`);
+      this.origin.copy(rawPos);
+      this.position.set(0, 0, 0);
+      this.lastPosition = this.position.clone();
+      this.totalDistance = 0;
     }
 
     const point: IntegratedPoint = {
