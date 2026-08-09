@@ -180,16 +180,16 @@ export class MockTelemetryGenerator {
     }
 
     const generator = new MockTelemetryGenerator();
-    const stream = fs.createWriteStream(filePath, { flags: 'w' });
     const totalFrames = durationSeconds * 60;
     const deltaMs = 16; // ~60Hz
+    const lines: string[] = [];
 
     for (let i = 0; i < totalFrames; i++) {
       const packet = generator.generateNextPacket(deltaMs);
-      stream.write(JSON.stringify(packet) + '\n');
+      lines.push(JSON.stringify(packet));
     }
 
-    stream.end();
+    fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf-8');
     console.log(`[MockGenerator] Created sample log file: ${filePath} (${totalFrames} frames)`);
   }
 }
