@@ -10,31 +10,27 @@ Forza Horizon 6 (および Forza シリーズ) の UDP テレメトリ（Data Ou
 
 初期設計で検討された推測航法・数値積分（Dead Reckoning）は廃止され、絶対座標の取得成功に伴い、累積誤差ゼロの絶対座標原点スナップ方式（`AbsolutePositionTracker`）を採用しています。
 
-### 全体アーキテクチャ
+### 全体アーキテクチャ & データフロー
 
-```text
-[Forza Horizon 6 / Game (Xbox/PC)] -- UDP 5300 (Binary Packet: 324B) --> [Node.js Backend]
-                                                                              │
-    ┌─────────────────────────────────────────────────────────────────────────┴───────────────────────────────┐
-    │ Node.js Server (src/server/index.ts)                                                                    │
-    │ ├── dgram UDP Listener (port 5300) -> Binary Parser (parser.ts: 90+ fields)                             │
-    │ ├── Mock Generator (mock.ts) -> 60Hz Synthetic Circuit Telemetry                                        │
-    │ ├── JSONLines Recorder (recorder.ts) -> logs/telemetry_*.jsonl                                          │
-    │ ├── Replay Engine (player.ts) -> Timestamp Synchronized Replay                                         │
-    │ └── WebSocket Server (ws://localhost:8080)                                                              │
-    └─────────────────────────────────────────────────────────────────────────┬───────────────────────────────┘
-                                                                              │ WS (JSON Payload)
-                                                                              ▼
-                                                           [Vite + Three.js Frontend (Browser)]
-                                                            ├── Telemetry Client (telemetry.ts)
-                                                            ├── 3D Scene Base & OrbitControls (scene.ts)
-                                                            ├── Absolute Position Tracker (positionTracker.ts)
-                                                            ├── Ribbon Mesh Trajectory Renderer (trajectory.ts)
-                                                            ├── Dynamic Snapped Grid Manager (gridManager.ts)
-                                                            ├── Swappable Vehicle Marker & Vectors (vehicle.ts)
-                                                            ├── Glassmorphic HUD & Input Gauges (hud.ts)
-                                                            └── 90-Field Debug Inspector Modal (debugInspector.ts)
-```
+1. **データソース (Data Source)**:
+   - **Game (Xbox / PC)**: Forza Horizon 6 (および Forza シリーズ) 本体。UDP ポート `5300` へ 324 byte のバイナリパケット (`Data Out` 形式) を 60Hz で送信。
+
+2. **Node.js バックエンドサーバー (`src/server/`)**:
+   - **`index.ts`**: HTTP サーバー, WebSocket サーバー (`ws://localhost:8080`), UDP リスナー (port `5300`) のルーティングとシステム状態の統合管理。
+   - **`parser.ts`**: 324 バイトの UDP バイナリパロードを 90 以上の型定義フィールドを持つ `ForzaTelemetryPacket` オブジェクトへ復調デコード。
+   - **`mock.ts`**: 実機接続なしで検証可能な 60Hz 合成サーキット走行テレメトリデータ生成器。
+   - **`recorder.ts`**: 受信パケットを `logs/telemetry_*.jsonl` に保存。
+   - **`player.ts`**: 記録済み `.jsonl` ログをタイムスタンプ同期再生して WS 配信。
+
+3. **Vite + Three.js フロントエンドクライアント (`src/client/`)**:
+   - **`telemetry.ts`**: バックエンドと WebSocket 通信し、リアルタイムの JSON テレメトリパケットを受信。
+   - **`positionTracker.ts`**: 絶対座標 (`positionX/Y/Z`) の同期、初回セッション原点オフセット算出、ワープ ($\Delta d > 520\text{m}$)・リワインド ($\Delta d > 15\text{m}$) 判定。
+   - **`trajectory.ts`**: 車幅 1.8m の左右頂点から BufferGeometry リボンメッシュを動的生成し、車速 HSL カラーマッピングを付与。
+   - **`gridManager.ts`**: 車両直下に動的にスナップする 3D ワールドグリッド、高度ドロップライン、標高目盛りを描画。
+   - **`vehicle.ts`**: 車両マーカー (Triangle / Box / Car Mesh) と速度・加速度の 3D ベクトル矢印を表示。
+   - **`scene.ts`**: Three.js シーン基盤, ライティング, カメラ制御 (`OrbitControls`), Follow / Chase カメラ追従の計算。
+   - **`hud.ts`**: グラスモフィズム UI による各種ステータス表示, ドライバ入力ゲージ, コントロール操作パネル。
+   - **`debugInspector.ts`**: 全 90 項目テレメトリフィールドのリアルタイム監視・フィルタリング・一時停止・コピーツール (`F2` / `Ctrl+Shift+D`)。
 
 ---
 
