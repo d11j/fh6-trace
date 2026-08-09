@@ -1,13 +1,15 @@
 import { ForzaTelemetryPacket, ServerStatus } from '../shared/types';
 import { TelemetryClient } from './telemetry';
 import { VehicleMarker, MarkerStyle } from './vehicle';
-import { IntegratedPoint } from './positionTracker';
+import { IntegratedPoint, TrackingState } from './positionTracker';
 import { CameraTrackingMode } from './scene';
 import { GridMode } from './gridManager';
 
 export class HudManager {
   private client: TelemetryClient;
   private vehicle: VehicleMarker;
+  private heldState: TrackingState | null = null;
+  private stateHoldUntil = 0;
 
   // DOM Elements - Network
   private netStatusEl: HTMLElement | null;
@@ -328,9 +330,26 @@ export class HudManager {
   }
 
   public updateCalculated(pt: IntegratedPoint, totalDistance: number): void {
+    const now = Date.now();
+    let displayState: TrackingState = pt.state;
+
+    // Handle PAUSED state immediately without hold delay; hold WARP/REWIND for 500ms
+    if (pt.state === 'Paused') {
+      this.heldState = null;
+      this.stateHoldUntil = 0;
+      displayState = 'Paused';
+    } else if (pt.state !== 'Normal') {
+      this.heldState = pt.state;
+      this.stateHoldUntil = now + 500;
+    } else if (now < this.stateHoldUntil && this.heldState) {
+      displayState = this.heldState;
+    } else {
+      this.heldState = null;
+    }
+
     if (this.calcStateEl) {
-      this.calcStateEl.textContent = pt.state.toUpperCase();
-      this.calcStateEl.className = `badge state-badge state-${pt.state.toLowerCase()}`;
+      this.calcStateEl.textContent = displayState.toUpperCase();
+      this.calcStateEl.className = `badge state-badge state-${displayState.toLowerCase()}`;
     }
 
     if (this.calcPosXEl) this.calcPosXEl.textContent = pt.position.x.toFixed(1);

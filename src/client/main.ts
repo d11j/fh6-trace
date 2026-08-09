@@ -76,15 +76,26 @@ function initApp(): void {
     // Update Debug Telemetry Packet Inspector
     debugInspector.update(packet);
 
-    // ポーズとフォトモード時は処理をスキップ
-    if (!packet.isRaceOn) {
-      return;
-    }
-
     // 1) Absolute Position Tracking (World position calculation)
     const integrated = positionTracker.update(packet);
 
-    // 2) Update Vehicle Marker position & posture rotation
+    // 2) Update Telemetry & Calculated HUD (Always update HUD even when paused)
+    hud.updateTelemetry(packet, deltaT);
+    hud.updateCalculated(integrated, positionTracker.getTotalDistance());
+
+    // Skip 3D trajectory updates & marker movement when paused
+    if (!packet.isRaceOn || integrated.state === 'Paused') {
+      return;
+    }
+
+    // 3) Handle Warp (Fast Travel / Teleport detection >520m)
+    if (integrated.state === 'Warp') {
+      console.log(`[main.ts] Warp detected! Jump distance: ${integrated.deltaDistance.toFixed(2)}m. Resetting trajectory and session origin.`);
+      trajectory.clear();
+      appScene.gridManager.reset();
+    }
+
+    // 3) Update Vehicle Marker position & posture rotation
     vehicle.setPosition(integrated.position.x, integrated.position.y, integrated.position.z);
     vehicle.setRotation(packet.yaw, packet.pitch, packet.roll);
 
