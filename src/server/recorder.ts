@@ -4,7 +4,6 @@ import { ForzaTelemetryPacket } from '../shared/types.js';
 
 export class TelemetryRecorder {
   private isRecording = false;
-  private writeStream: fs.WriteStream | null = null;
   private frameCount = 0;
   private currentFilePath = '';
   private logsDir: string;
@@ -26,7 +25,8 @@ export class TelemetryRecorder {
     const fileName = `telemetry_${timestampStr}.jsonl`;
     this.currentFilePath = path.join(this.logsDir, fileName);
 
-    this.writeStream = fs.createWriteStream(this.currentFilePath, { flags: 'a' });
+    // Synchronously create/touch log file
+    fs.writeFileSync(this.currentFilePath, '', { flag: 'w' });
     this.isRecording = true;
     this.frameCount = 0;
 
@@ -35,14 +35,14 @@ export class TelemetryRecorder {
   }
 
   public writePacket(packet: ForzaTelemetryPacket): void {
-    if (!this.isRecording || !this.writeStream) return;
+    if (!this.isRecording || !this.currentFilePath) return;
 
-    this.writeStream.write(JSON.stringify(packet) + '\n');
+    fs.appendFileSync(this.currentFilePath, JSON.stringify(packet) + '\n', 'utf-8');
     this.frameCount++;
   }
 
   public stopRecording(): { filePath: string; frames: number } {
-    if (!this.isRecording || !this.writeStream) {
+    if (!this.isRecording) {
       return { filePath: '', frames: 0 };
     }
 
@@ -51,8 +51,6 @@ export class TelemetryRecorder {
       frames: this.frameCount,
     };
 
-    this.writeStream.end();
-    this.writeStream = null;
     this.isRecording = false;
 
     console.log(`[Recorder] Stopped recording. Saved ${this.frameCount} frames to ${this.currentFilePath}`);

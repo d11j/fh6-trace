@@ -44,11 +44,14 @@ Forza Horizon 6 (および Forza シリーズ) の UDP テレメトリ（Data Ou
 | `npm run dev:client` | クライアント開発サーバーのみ起動 (Vite) |
 | `npm run dev:server` | サーバーのみ起動 (Node.js UDP/WS Server, `tsx watch`) |
 | `npm run typecheck` | TypeScript の型チェックを実行 (`tsc --noEmit`) |
+| `npm run test` | Vitest による全ユニットテストの一括実行 |
+| `npm run test:watch` | テストの自動検知実行 (Watch モード) |
+| `npm run test:coverage` | V8 プロバイダーによるコードカバレッジレポート出力 |
 | `npm run build` | クライアントおよびサーバーのプロダクションビルド |
 | `npm run preview` | ビルド済みクライアントのプレビュー |
 
 > [!IMPORTANT]
-> コード変更を行った後は、必ず `npm run typecheck` を実行して型エラーが発生していないことを確認してください。
+> コード変更を行った後は、必ず `npm run typecheck` および `npm run test` を実行して型エラーおよびテスト失敗が発生していないことを確認してください。
 
 ---
 
@@ -228,14 +231,30 @@ const accelVec = new THREE.Vector3(ax, ay, -az);
 
 ---
 
-## 9. AIエージェントへの作業指示・注意事項
+## 9. ユニットテスト作成・実行規約 (Testing Guidelines)
+
+本プロジェクトでは Vitest を使用してユニットテストおよびカバレッジ測定を運用します。モジュール開発・リファクタリング時には以下の条件に従ってください。
+
+### 1) テスト作成条件 (Test Creation Criteria)
+- **対象範囲**: サーバー側のデータ変換・デコード・I/O モジュール (`parser.ts`, `recorder.ts`, `player.ts`, `mock.ts`) およびクライアント計算コア (`positionTracker.ts`) の変更・追加時には、対応するテストを `tests/` 配下に作成・更新すること。
+- **決定論的 I/O 設計**: テスト用ファイル操作やログ保存モジュールでは、非同期 Stream のバッファ未フラッシュやオープン中のディレクトリ削除競合（`ENOENT` / 未処理例外）を防ぐため、完全同期書き込み (`fs.writeFileSync`, `fs.appendFileSync`) を原則採用すること。
+- **Fake Timers の利用**: タイマー制御（`setInterval`, `setTimeout`）を含むモジュール (`mock.ts`, `player.ts` 等) のテストには、Vitest の Fake Timers (`vi.useFakeTimers()`, `vi.advanceTimersByTime()`) を使用し、時間の揺らぎを排除した決定論的検証を行うこと。
+- **数値精度アサーション**: 3D absolute 座標、車速、オイラー角等の浮動小数点数比較には `toBeCloseTo()` を使用し、丸め誤差による擬似エラーを防ぐこと。
+
+### 2) テスト実行条件 (Test Execution Conditions)
+- **変更前後の確認**: 新機能追加やリファクタリング実施時は、必ず `npm run test` を実行して既存テストが破損していないことを確認すること。
+- **カバレッジ目標**: コアロジック（デコーダー、トラッカー、ロガー、プレイヤー）の目標コードカバレッジは Line % / Stmt % ともに **85% 〜 100%** を維持すること。定期的に `npm run test:coverage` で網羅率を確認すること。
+
+---
+
+## 10. AIエージェントへの作業指示・注意事項
 
 1. **ドキュメントの自己完結性とナレッジ蓄積 (Single Source of Truth)**
    - `agent/` ディレクトリはローカル作業メモ専用の非公開領域 (`.gitignore` 対象) です。
    - 開発・デバッグ・リファクタリングで得られた知見、仕様変更、ハマりポイント、新しい技術的ナレッジは**すべて本 `AGENTS.md` に直接蓄積・追記**してください。
 
 2. **変更検証フロー**
-   - コード修正後は、必ず `npm run typecheck` を実行してコンパイルエラー・型不整合がないか確認してください。
+   - コード修正後は、必ず `npm run typecheck` および `npm run test` を実行してコンパイルエラーおよびテスト失敗がないことを確認してください。
    - サーバー・クライアント動作に影響する変更の場合は `npm run build` でビルドが正常に通ることを確認してください。
 
 3. **ドキュメント更新の同期**
